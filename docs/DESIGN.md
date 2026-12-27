@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.17 |
+| **Status** | DRAFT, revision 0.18 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -489,7 +489,7 @@ The shop never depends on it: tablets treat it as one more peer, and NFR-REL-07 
 - **Region:** whatever Moonbase uses. Relay latency matters little since the relay is only a fallback.
 
 #### 7.4.3 Storage
-- **Database:** the existing **managed Postgres (Aurora)** cluster, with a **separate `kds` schema** and its **own database user**. Moonbase's schemas are untouched. Staging uses a staging database (❓ **Q-CLOUD-2**: is there a staging Aurora instance or database today?).
+- **Database:** the existing **managed Postgres (Aurora)** cluster, with a **separate `kds` schema** and its **own database user**. Moonbase's schemas are untouched. **Staging has no Aurora:** Moonbase staging runs Postgres as a container on the staging EC2 instance, deployed by hand (side-loaded) so schema changes and tests are quick. Moon Cloud staging uses a `kds` schema in that same Postgres container (Q-CLOUD-2). Staging data is disposable: no backups, and it can be reset at any time. The same migrations run on both, so staging also tests each migration before it reaches Aurora.
 - **Migrations:** owned by `cloud-server` (e.g. Flyway), run on container start, only inside the `kds` schema.
 - **Tables (proposed):**
   - `events`: append-only copy of the tablets' log, primary key `event_id`, with device, seq, HLC, type and JSON payload. Inserts are idempotent (`ON CONFLICT DO NOTHING`), which is what makes re-uploads safe.
@@ -737,7 +737,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | Q-ARCH-1 | Peer-to-peer replication vs hub | M1 |
 | Q-ARCH-2 | Square token on a tablet vs dedicated on-site box | M2, NFR-SEC-02 |
 | ~~Q-CLOUD-1~~ | ✔ Resolved: Ktor container on the Moonbase AWS stack, Aurora `kds` schema, UI in Moonbase (D-017) | — |
-| Q-CLOUD-2 | Is there a staging Aurora instance or database, or does staging need one? | M4 |
+| ~~Q-CLOUD-2~~ | ✔ Resolved: no staging Aurora. Staging uses the Postgres container on the staging EC2 instance, with a `kds` schema, deployed by hand like the rest of staging | — |
 | Q-CLOUD-3 | How does public HTTPS reach the EC2 containers today (reverse proxy, ALB, domain)? Moon Cloud needs a webhook route and WSS for the relay | M4 |
 | Q-CLOUD-4 | Does Moonbase already hold a Square connection? If so, should Moon Cloud reuse it or get its own OAuth app and token? | M4 |
 | ~~Q-TECH-1~~ | ✔ Resolved: Kotlin (D-008) | — |
@@ -795,3 +795,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.15 | 2026-12-27 | Added NFR-REL-07: no order history lost across a cloud or internet outage (keep every event until the cloud acks, resumable idempotent upload, Square back-fill for the outage window, 30 days of local storage, history-complete marker). Added the outage replay test and tightened the M4 exit criterion. Removed the parked bump bar from M6 |
 | 0.16 | 2026-12-27 | NFR-REL-07: minimum offline storage set to 7 days (owner input: cloud outages expected to last hours, half a day at most) |
 | 0.17 | 2026-12-27 | Resolved Q-CLOUD-1 (D-017): Moon Cloud as its own container on the Moonbase EC2 instances, `kds` schema on Aurora, all web UI in Moonbase. Rewrote §7.4 (hosting, storage and tables, backups, the Moonbase read/write split, monitoring). Updated NFR-COST-01, FR-STA-03, §7.5.4, the §7.1 diagram and M4. Added Q-CLOUD-2..4 |
+| 0.18 | 2026-12-27 | Resolved Q-CLOUD-2: staging uses the Postgres container on the staging EC2 instance (no staging Aurora), deployed by hand; staging KDS data is disposable |
