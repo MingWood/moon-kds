@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.11 |
+| **Status** | DRAFT, revision 0.12 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -673,7 +673,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | Q-A-01..06 | Confirm shop assumptions (§3) | Sizing, routing |
 | ~~Q-OFF-1~~ | ✔ Resolved: paper fallback (D-013) | — |
 | ~~Q-ING-1~~ | ✔ Resolved: Moon KDS handles all routing, owned by the master tablet and editable remotely via the cloud (D-011) | — |
-| ~~Q-ING-2~~ | ✔ Resolved: Expo and Barback are the two ingest tablets (D-015). Still to check: that they're on different power outlets | — |
+| ~~Q-ING-2~~ | ✔ Resolved: Expo and Barback are the two ingest tablets (D-015), on different power outlets (confirmed 2026-12-27) | — |
 | ~~Q-ING-3~~ | ✔ Resolved: Fresh KDS keeps running in the background as a backup, with no staff bumping it; staff bump only Moon KDS (D-012) | — |
 | Q-LEGAL-1 | Square ToS check on printer emulation, **especially if production relies on the "Fresh KDS" entry** (it carries a third party's name in the Square UI). Decide after S1 shows which formats are viable | Pilot |
 | Q-PART-1 | Ask Square Developer Relations whether a KDS can join the same partner printer/KDS integration Fresh uses (the legitimate route to a structured LAN feed) | M0, in parallel |
@@ -710,7 +710,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | 2026-12-27 | D-012 | **Fresh KDS keeps running in parallel, for now, in the background only** (Q-ING-3). It stays as a backup that no one bumps; staff bump only Moon KDS. The Square printer stations Fresh uses stay alongside the Moon KDS ingest stations, so the M0 spikes and the M5 pilot run next to it | Owner decision (Ming): "Fresh will still run, but only in the background without any people bumping it." |
 | 2026-12-27 | D-013 | **Paper is the fallback** when both the printer path and the API path are down (Q-OFF-1). Manual entry (FR-ORD-07) is deferred | Owner decision (Ming): "Yeah, paper is fine as a fallback. There's no issue with that." |
 | 2026-12-27 | D-014 | **Moon KDS takes over label printing** (Q-LBL-1). It prints straight to the Star from a tablet (§4.10.2), and Square stops printing to the Star. FR-LBL-* become committed scope | Owner decision (Ming): "I would prefer if MoonKDS takes over the ticket printing." (voice transcription; given in answer to Q-LBL-1) |
-| 2026-12-27 | D-015 | **Expo and Barback are the two ingest tablets** (Q-ING-2). They are the only Moon KDS tablets that receive orders from the Square Terminal (as printer stations), and they share every order with the other tablets over LAN sync | Owner decision (Ming): "Expo and Barback are the two tablets that should get all the orders from the Square Terminal." |
+| 2026-12-27 | D-015 | **Expo and Barback are the two ingest tablets** (Q-ING-2). They are the only Moon KDS tablets that receive orders from the Square Terminal (as printer stations), and they share every order with the other tablets over LAN sync. They are on **different power outlets**, so one outlet failing can't take out both |  Owner decision (Ming): "Expo and Barback are the two tablets that should get all the orders from the Square Terminal." |
 
 ---
 
@@ -728,3 +728,4 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | 0.9 | 2026-12-27 | Resolved Q-ING-3 (D-012): Fresh KDS keeps running in the background as an unbumped backup; staff bump only Moon KDS. Updated D-011 wording and the M5 pilot to match |
 | 0.10 | 2026-12-27 | Resolved Q-OFF-1 (D-013: paper fallback; manual entry deferred) and Q-LBL-1 (D-014: Moon KDS takes over label printing; Square stops printing to the Star) |
 | 0.11 | 2026-12-27 | Resolved Q-ING-2 (D-015): Expo and Barback are the two ingest tablets. Updated A-06 and the §7.1 diagram labels |
+| 0.12 | 2026-12-27 | Q-ING-2 follow-up: Expo and Barback confirmed on different power outlets (D-015) |
