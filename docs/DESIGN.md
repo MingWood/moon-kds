@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.16 |
+| **Status** | DRAFT, revision 0.17 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -206,7 +206,7 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 |---|---|---|---|---|
 | FR-STA-01 | Record a timestamp for every lifecycle event (received, displayed, started, item bumped, station bumped, expo bumped, recalled) | P0 | ✔ | Draft |
 | FR-STA-02 | Events are kept on the devices while offline and uploaded once connectivity returns, **with no loss** (the full rules are NFR-REL-07) | P0 | ? | Draft |
-| FR-STA-03 | Web dashboard: average and p90 ticket time by station, hour and day; orders per hour; item mix; slowest items | P1 | ✔ | Draft |
+| FR-STA-03 | Dashboard (in Moonbase, §7.4.4): average and p90 ticket time by station, hour and day; orders per hour; item mix; slowest items | P1 | ✔ | Draft |
 | FR-STA-04 | Export to CSV | P2 | ✔ | Draft |
 | FR-STA-05 | Live view of current queue depth and ticket ages from anywhere (owner on phone) | P2 | ? | Draft |
 
@@ -315,7 +315,7 @@ Ming's note: the Moon KDS tablets will probably send that periodic ping themselv
 | NFR-SEC-03 | No customer PII kept longer than needed (keep names and phone numbers 24 h on device, configurable in the cloud) | Target |
 | NFR-OPS-01 | Remote logs and crash reports; device health on the dashboard (battery, last seen, version) | Target |
 | NFR-OPS-02 | Staged app updates (one tablet first), never during open hours unless forced | Target |
-| NFR-COST-01 | Cloud running cost under $10/month for one shop | Target |
+| NFR-COST-01 | **No new hosting:** Moon Cloud runs on the existing Moonbase EC2 and Aurora. Added cost is only extra storage and traffic, under $10/month for one shop | Target |
 
 ---
 
@@ -378,12 +378,12 @@ It covers far more outages than any software fallback and helps Square's own pay
                    webhooks │                     sync up   │       │ P2: API poll
                             ▼                               │       │ (backup path)
               ┌──────────────────────────┐                  │       │
-              │   Moon Cloud             │                  │       │
+              │ Moon Cloud (Moonbase AWS)│                  │       │
               │ • webhook receiver (P2)  │                  │       │
               │ • event store / stats DB │                  │       │
               │ • config & backup        │                  │       │
               │ • relay (WebSocket)      │                  │       │
-              │ • web dashboard          │                  │       │
+              │ • API for Moonbase UI    │                  │       │
               └──────────┬───────────────┘                  │       │
              WSS (relay, │ stats upload, config)            │       │
    ══════════════════════╪══════════ shop internet ═════════╪═══════╪══════
@@ -468,15 +468,61 @@ How the master fits the peer-to-peer design (§7.2): the master is the **only wr
   (Raspberry Pi or mini-PC) as the ingestor and an always-on peer instead of a tablet.
 - Check during the Square API spike: polling rate limits and the real webhook latency.
 
-### 7.4 Cloud component
-- **Responsibilities:** webhook receiver, Square OAuth, long-term event and stats store, config master copy,
-  WebSocket relay, web dashboard, device registry and health, optional SMS.
-- **The cloud is never in the critical path for the shop LAN.** Tablets treat it as one more peer.
-- Candidate stacks (❓ **Q-CLOUD-1**):
-  - **Cloudflare Workers + Durable Objects + D1:** WebSocket relay is natural with Durable Objects, very cheap, always on.
-  - **Supabase (Postgres + Realtime + Edge Functions):** good SQL for stats, built-in auth.
-  - **Small VPS (Fly.io or Hetzner) running a Kotlin/Ktor server + Postgres:** shares code with the Android app.
-  - Recommendation: **Ktor on Fly.io or a small VPS**, which shares the Kotlin core with the tablets (see §7.5.4). Cloudflare stays an option for the relay. Decide after the spike.
+### 7.4 Cloud component (Moon Cloud)
+Moon Cloud runs on the **existing Moonbase AWS stack** (D-017). It adds no new hosting.
+The shop never depends on it: tablets treat it as one more peer, and NFR-REL-07 covers catching up after an outage.
+
+#### 7.4.1 What it does
+- Receives Square's order webhooks and fetches the full order (P2), and back-fills Square's orders after an outage (NFR-REL-07c).
+- Stores the long-term event log, the order history and stats.
+- Keeps the master copy of settings (routing mirror, formatting rules) and their history.
+- Relays sync frames between tablets that can't reach each other on the LAN (WebSocket).
+- Device registry and health; pairing support; optional SMS.
+- Serves an **internal API to Moonbase**, which owns every web screen (§7.4.4).
+
+#### 7.4.2 Hosting
+- **Service:** a Kotlin/Ktor server (`cloud-server`), built as **its own Docker image** and added as a **separate container** to the Docker Compose deploy on the Moonbase EC2 instances: one on **staging**, one on **production**. It restarts and deploys independently of Moonbase.
+- **Why Ktor and not the Moonbase Python backend:** the server reuses the pure-Kotlin core (events, HLC, fold, ticket parser, reconciliation) unchanged, so the cloud computes exactly what the tablets compute (§7.5.4).
+- **Isolation on a shared box:** Compose memory and CPU limits on the container and a capped JVM heap, so a KDS problem can't starve Moonbase. A health check and `restart: unless-stopped`.
+- **Network:** a public HTTPS route is needed for Square's webhooks and the tablets' relay WebSocket (WSS :443), e.g. under a `/kds` path or a `kds.` subdomain on the existing reverse proxy or load balancer (❓ **Q-CLOUD-3**). The internal API is reachable only from Moonbase over the Compose network.
+- **Coupling trade-off:** a bad Moonbase deploy, an EC2 restart or a busy Aurora cluster takes Moon Cloud down too. This is accepted because the shop runs without the cloud and loses no history (NFR-REL-05, NFR-REL-07). Moonbase deploys should leave the KDS container running where possible.
+- **Region:** whatever Moonbase uses. Relay latency matters little since the relay is only a fallback.
+
+#### 7.4.3 Storage
+- **Database:** the existing **managed Postgres (Aurora)** cluster, with a **separate `kds` schema** and its **own database user**. Moonbase's schemas are untouched. Staging uses a staging database (❓ **Q-CLOUD-2**: is there a staging Aurora instance or database today?).
+- **Migrations:** owned by `cloud-server` (e.g. Flyway), run on container start, only inside the `kds` schema.
+- **Tables (proposed):**
+  - `events`: append-only copy of the tablets' log, primary key `event_id`, with device, seq, HLC, type and JSON payload. Inserts are idempotent (`ON CONFLICT DO NOTHING`), which is what makes re-uploads safe.
+  - `device_cursors`: the cloud's version vector, i.e. the highest seq received per device; the upload resumes from here.
+  - `orders`, `order_items`, `ticket_timings`: read models folded from `events` by the shared core, used by stats and Moonbase.
+  - `square_orders`: Square's own copy of each order (webhook, fetch, outage back-fill), linked to `orders`; orders only Square has are flagged.
+  - `config_versions`: every routing and formatting change, with who made it and when.
+  - `devices`: registry, pairing public keys, last seen, app version, battery.
+- **Size:** small. At roughly 500 orders a day, 10 events an order and 1 KB an event, about 5 MB a day, or 2 GB a year, so history is kept **indefinitely**.
+- **Backups:** Aurora's automated backups with point-in-time restore cover the `kds` schema with no extra setup. Confirm the retention period covers at least 7 days. Add a periodic logical export of the `kds` schema (e.g. weekly `pg_dump` to S3) so KDS data can be restored on its own without rolling back Moonbase. The tablets' local logs are a last-resort source for recent events.
+- **Privacy:** customer names and phone numbers are cleared from `orders` and event payloads after the retention period (NFR-SEC-03). Order records stay.
+- **Secrets:** the Square access and refresh tokens and the DB password are kept in AWS Secrets Manager or SSM Parameter Store (or the stack's existing secret store), never in the image or the Compose file. Tokens are encrypted at rest.
+
+#### 7.4.4 Dashboard and every web screen: in Moonbase
+All cloud UI is built **inside the Moonbase app** (Python backend, React/TypeScript front end), not as a separate dashboard. "Dashboard" in this doc means these Moonbase pages (D-017). They cover:
+- **Stats** (FR-STA-03..05): ticket times, orders per hour, item mix, live queue.
+- **Remote routing and formatting** (FR-RTE-10..12, FMT): view and edit, with pending/applied/rejected status.
+- **Device health and monitoring** (NFR-OPS-01): last seen, version, battery, sync lag, the "history complete up to" marker (NFR-REL-07f), webhook and upload health.
+- **Admin:** pairing codes (FR-ADM-01), the Square connection (FR-ADM-05).
+
+How Moonbase talks to Moon Cloud:
+- **Reads** (stats, history, health): the Moonbase backend reads **read-only views** in the `kds` schema through a read-only database role. That's simple and fast for reporting, and Moon Cloud stays the only writer.
+- **Writes** (routing and formatting edits, pairing, Square connection): the Moonbase backend calls the **`cloud-server` internal API** over the Compose network with a service token, passing the signed-in Moonbase user and role. `cloud-server` turns each change into a signed event and relays it to the master tablet. Moonbase never writes to the `kds` schema directly.
+- **Login and roles:** Moonbase's own login. Owner/admin roles gate remote edits (FR-RTE-11).
+
+#### 7.4.5 Monitoring and alerts
+- Shown in Moonbase (above), plus alerts sent outside the stack, so they still arrive when the EC2 box is down:
+  - an uptime check on the public health endpoint;
+  - no Square webhook received during open hours for 15 minutes while the tablets report new orders;
+  - a tablet not seen for 10 minutes during open hours;
+  - upload backlog older than 1 hour once the cloud is reachable;
+  - the database backup or `kds` export failing.
+- Container logs go to the stack's existing log destination (e.g. CloudWatch).
 
 ### 7.5 Android app: technology choice
 
@@ -522,8 +568,8 @@ Score: ●●● strong · ●● adequate (some extra work) · ● weak (signif
   dependencies. They're unit- and simulation-tested on the JVM, and **reused unchanged in the cloud server (Ktor)**, so reconciliation and stats use the
   exact same logic as the tablets.
 - The Android app is a thin shell: Compose UI, foreground service, sockets, NsdManager, input, ML Kit.
-- **Web dashboard:** a separate TypeScript/React app talking to the cloud's JSON API. The UI isn't shared, which is fine because a dashboard and a KDS screen are different products.
-- This tilts **Q-CLOUD-1** toward **Ktor on a small VPS/Fly.io**, so the cloud server can share the Kotlin core. Cloudflare stays an option for the relay only.
+- **Web dashboard:** built inside the existing **Moonbase** app (Python backend, React/TypeScript front end), reading from Moon Cloud (§7.4.4). The UI isn't shared with the tablets, which is fine because a dashboard and a KDS screen are different products.
+- The cloud server is **Ktor in its own container on the Moonbase EC2 instances** (D-017), so it shares the Kotlin core.
 - Runner-up: **Flutter**, if fast UI iteration or iOS ever becomes more important than first-party Android access.
 
 Implementation notes:
@@ -596,7 +642,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | M1 | `core-model` + `core-sync`: event log, HLC, reducers, LAN sync between emulators | Property tests: random event orders converge |
 | M2 | Single-station KDS UI fed by the **printer path** (ingest + parse/OCR), plus the API poll for reconciliation | Orders on screen < 2 s; bump/recall; reconciliation fixes injected parse errors |
 | M3 | Multi-station routing, expo, multi-tablet LAN sync, failover, **formatting rules editor (FMT P0)** | Chaos test: kill/rejoin tablets, Wi-Fi off/on; a full rush shift run |
-| M4 | Cloud: webhook ingest, relay, stats upload, minimal dashboard | Offline buffer replays with no loss: after a simulated multi-day cloud outage, the cloud's order history matches the tablets' and Square's exactly (NFR-REL-07) |
+| M4 | Cloud: `cloud-server` container on Moonbase staging then production, `kds` schema on Aurora, webhook ingest, relay, stats upload, first KDS pages in Moonbase | Offline buffer replays with no loss: after a simulated multi-day cloud outage, the cloud's order history matches the tablets' and Square's exactly (NFR-REL-07) |
 | M5 | Pilot in the shop, with Fresh KDS still running unbumped in the background as a backup (D-012); fix what the bar finds | 2 weeks with no lost tickets (cross-check against Fresh's ticket list) |
 | M6 | Parity extras: all-day counts, customer board, SMS, reports | Fresh parity matrix fully green for P1 |
 
@@ -690,7 +736,10 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | Q-OFF-2 | Cellular failover for the router? | F1 |
 | Q-ARCH-1 | Peer-to-peer replication vs hub | M1 |
 | Q-ARCH-2 | Square token on a tablet vs dedicated on-site box | M2, NFR-SEC-02 |
-| Q-CLOUD-1 | Cloud stack | M4 |
+| ~~Q-CLOUD-1~~ | ✔ Resolved: Ktor container on the Moonbase AWS stack, Aurora `kds` schema, UI in Moonbase (D-017) | — |
+| Q-CLOUD-2 | Is there a staging Aurora instance or database, or does staging need one? | M4 |
+| Q-CLOUD-3 | How does public HTTPS reach the EC2 containers today (reverse proxy, ALB, domain)? Moon Cloud needs a webhook route and WSS for the relay | M4 |
+| Q-CLOUD-4 | Does Moonbase already hold a Square connection? If so, should Moon Cloud reuse it or get its own OAuth app and token? | M4 |
 | ~~Q-TECH-1~~ | ✔ Resolved: Kotlin (D-008) | — |
 | ~~Q-FMT-1~~ | ✔ Resolved: milk and espresso types on day one (D-009). Still to do: confirm the exact modifier lists and colours from the Square catalog | M3 |
 | ~~Q-INP-1~~ | ✔ Resolved: Expo only; wireless preferred if it passes S6 (D-010) | — |
@@ -722,6 +771,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 2026-12-27 | D-014 | **Moon KDS takes over label printing** (Q-LBL-1). It prints straight to the Star from a tablet (§4.9.2), and Square stops printing to the Star. FR-LBL-* become committed scope | Owner decision (Ming): "I would prefer if MoonKDS takes over the ticket printing." (voice transcription; given in answer to Q-LBL-1) |
 | 2026-12-27 | D-015 | **Expo and Barback are the two ingest tablets** (Q-ING-2). They are the only Moon KDS tablets that receive orders from the Square Terminal (as printer stations), and they share every order with the other tablets over LAN sync. They are on **different power outlets**, so one outlet failing can't take out both |  Owner decision (Ming): "Expo and Barback are the two tablets that should get all the orders from the Square Terminal." |
 | 2026-12-27 | D-016 | **Physical buttons are out of scope for the MVP and parked as a future consideration** (§11.1), with no commitment to build them later. This parks the INP part of D-007 and all of D-010; touch is the only input | Owner decision (Ming) |
+| 2026-12-27 | D-017 | **Moon Cloud runs on the existing Moonbase AWS stack** (Q-CLOUD-1): a separate Ktor Docker container in the Moonbase Compose deploy on the staging and production EC2 instances, with its own `kds` schema and database user on the Aurora Postgres. **All web UI (dashboard, remote config, monitoring) is built in the Moonbase app** (Python + React/TypeScript) | Owner direction (Ming): reuse existing infrastructure |
 
 ---
 
@@ -744,3 +794,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.14 | 2026-12-27 | Naming convention: "Barback" is the one name for the second ingest tablet (A-06) |
 | 0.15 | 2026-12-27 | Added NFR-REL-07: no order history lost across a cloud or internet outage (keep every event until the cloud acks, resumable idempotent upload, Square back-fill for the outage window, 30 days of local storage, history-complete marker). Added the outage replay test and tightened the M4 exit criterion. Removed the parked bump bar from M6 |
 | 0.16 | 2026-12-27 | NFR-REL-07: minimum offline storage set to 7 days (owner input: cloud outages expected to last hours, half a day at most) |
+| 0.17 | 2026-12-27 | Resolved Q-CLOUD-1 (D-017): Moon Cloud as its own container on the Moonbase EC2 instances, `kds` schema on Aurora, all web UI in Moonbase. Rewrote §7.4 (hosting, storage and tables, backups, the Moonbase read/write split, monitoring). Updated NFR-COST-01, FR-STA-03, §7.5.4, the §7.1 diagram and M4. Added Q-CLOUD-2..4 |
