@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.21 |
+| **Status** | DRAFT, revision 0.22 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -356,11 +356,11 @@ It covers far more outages than any software fallback and helps Square's own pay
 | F1c | Parse error | Wrong or missing item on screen | Confidence marker plus raw image (FR-ORD-12); API reconciliation overwrites it within seconds | FR-ORD-11/12 |
 | F1d | Square update changes ticket layout | Parser breaks | Parser is template-driven and versioned; golden-ticket regression tests; API path keeps orders correct | FR-ORD-11 |
 | F1e | Ingest tablet's IP changes | Terminal can't reach the printer | DHCP reservation + Device MAC (setup checklist); health check shows "last ticket received" | FR-ADM-06 |
-| F2 | Our cloud down (internet OK) | If the cloud is the only ingest path, no new orders | **Two ingest paths**: cloud webhook receiver **and** on-site hub polling the Square API directly (see §7.3) | NFR-REL-05 |
+| F2 | Our cloud down (internet OK) | If the cloud is the only ingest path, no new orders | **Two ingest paths**: cloud webhook receiver **and** the on-site ingest tablets polling the Square API directly (see §7.3) | NFR-REL-05 |
 | F3 | Wi-Fi / LAN down, internet OK via cellular | Tablets can't see each other | Cloud relay path (FR-SYN-03) | FR-SYN-03 |
 | F4 | Wi-Fi fully down | Each tablet isolated | Each keeps working on its own local state; merges on reconnect (CRDT/event log) | FR-SYN-04/05 |
 | F5 | One tablet dies | Its station is gone | Any tablet takes over the role (FR-RTE-04); state lives on every device | NFR-REL-01 |
-| F6 | Hub tablet dies (if we use a hub) | No coordinator | Automatic hub election or peer-to-peer design (§7.2) | NFR-REL-01 |
+| F6 | ~~Hub tablet dies~~ | Not applicable: there is no hub (D-020) | Peer-to-peer design (§7.2); the routing master is not a runtime hub (§7.3.1) | NFR-REL-01 |
 | F7 | App crash / OS reboot | Brief blackout on one screen | Boot-start, state from SQLite, catch up from peers | NFR-REL-04 |
 | F8 | Duplicate / out-of-order webhooks | Duplicate tickets | Idempotent on Square order ID + version | FR-ORD-03 |
 | F9 | Order edited or refunded after the ticket is shown | Staff make the wrong thing | Visible "CHANGED" or "CANCELLED" state with a chime | FR-ORD-05 |
@@ -412,7 +412,7 @@ It covers far more outages than any software fallback and helps Square's own pay
 ```
 Square only knows about **one or two printers**. Moon KDS decides which tablet shows which item.
 
-### 7.2 Sync model: replicated event log (recommended)
+### 7.2 Sync model: replicated event log (decided, D-020)
 - All state changes are **immutable events**: `OrderReceived`, `OrderUpdated`, `ItemBumped`,
   `StationBumped`, `OrderRecalled`, `ConfigChanged`, and so on. Each event carries
   `{event_id (UUIDv7), device_id, hlc_timestamp, payload}`.
@@ -425,7 +425,7 @@ Square only knows about **one or two printers**. Moon KDS decides which tablet s
   election on flaky Wi-Fi is risky. With peer-to-peer replication, any surviving tablet carries the
   whole state. The event volume is tiny (a few thousand events a day), so a full replica on every device costs almost nothing.
 
-❓ **Q-ARCH-1:** Agree with peer-to-peer replication over a single hub tablet? (Recommended: P2P.)
+✔ **Q-ARCH-1 resolved (D-020):** peer-to-peer replication, no hub tablet. Robustness is the top requirement: if any one tablet has problems (power, crash, Wi-Fi), the others keep every order and keep syncing, which maximizes the chance that orders reach the right station.
 
 ### 7.3 Order ingestion
 
@@ -756,7 +756,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | Q-LEGAL-1 | Square ToS check on printer emulation, **especially if production relies on the "Fresh KDS" entry** (it carries a third party's name in the Square UI). Decide after S1 shows which formats are viable | Pilot |
 | Q-PART-1 | Ask Square Developer Relations whether a KDS can join the same partner printer/KDS integration Fresh uses (the legitimate route to a structured LAN feed) | M0, in parallel |
 | Q-OFF-2 | Cellular failover for the router? | F1 |
-| Q-ARCH-1 | Peer-to-peer replication vs hub | M1 |
+| ~~Q-ARCH-1~~ | ✔ Resolved: peer-to-peer, no hub (D-020) | — |
 | Q-ARCH-2 | Square token on a tablet vs dedicated on-site box | M2, NFR-SEC-02 |
 | ~~Q-CLOUD-1~~ | ✔ Resolved: Ktor container on the Moonbase AWS stack, Aurora `kds` schema, UI in Moonbase (D-017) | — |
 | ~~Q-CLOUD-2~~ | ✔ Resolved: no staging Aurora. Staging uses the Postgres container on the staging EC2 instance, with a `kds` schema, deployed by hand like the rest of staging | — |
@@ -796,6 +796,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 2026-12-27 | D-017 | **Moon Cloud runs on the existing Moonbase AWS stack** (Q-CLOUD-1): a separate Ktor Docker container in the Moonbase Compose deploy on the staging and production EC2 instances, with its own `kds` schema and database user on the Aurora Postgres. **All web UI (dashboard, remote config, monitoring) is built in the Moonbase app** (Python + React/TypeScript) | Owner direction (Ming): reuse existing infrastructure |
 | 2026-12-27 | D-018 | **Moon KDS has its own Square application and token**, separate from Moonbase's Square access, authorized by OAuth with read-only scopes (`ORDERS_READ`, `ITEMS_READ`, `MERCHANT_PROFILE_READ`, and `PAYMENTS_READ` if needed) (Q-CLOUD-4) | Owner direction (Ming): decouple the two, with permissions managed separately |
 | 2026-12-27 | D-019 | **The printer path is expected to deliver text, not images.** Moon KDS registers with Square as the "Fresh KDS" printer model, as Fresh does today. OCR becomes a contingency, built only if S1 shows raster. Moon KDS renders its own images for anything it prints. The Square API stays as the backup order path, the outage back-fill and the catalog source | Owner input (Ming) |
+| 2026-12-27 | D-020 | **Peer-to-peer replication with no hub tablet** (Q-ARCH-1). Every tablet holds the full log; losing any one tablet never stops ordering or sync | Owner (Ming): robustness is the number one non-functional requirement |
 
 ---
 
@@ -823,3 +824,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.19 | 2026-12-27 | Resolved Q-CLOUD-3: public HTTPS via Cloudflare DNS (staging) and Moonbase's domain (production) to the existing Nginx on each EC2 instance, which routes `/kds/` to the `cloud-server` container. Added the routes and the Nginx settings for WebSockets and webhook signatures |
 | 0.20 | 2026-12-27 | Resolved Q-CLOUD-4 (D-018): Moon KDS gets its own Square app and an OAuth token with read-only scopes, separate from Moonbase's Square access. Added §7.4.5; monitoring is now §7.4.6. Updated FR-ADM-05 |
 | 0.21 | 2026-12-27 | D-019: printer path expected to carry text via the "Fresh KDS" model, so OCR is a contingency only (FR-ORD-09/11/12, F1c, §7.1, §7.3, S3, M2, module list). Fixed a broken sentence in §2 |
+| 0.22 | 2026-12-27 | Resolved Q-ARCH-1 (D-020): peer-to-peer, no hub. Updated §7.2, F2 and F6 |
