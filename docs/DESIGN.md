@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.31 |
+| **Status** | DRAFT, revision 0.32 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -351,7 +351,7 @@ How they work together:
 - **Printer path broken** (ingest tablet asleep or crashed, Wi-Fi glitch): the second ingest tablet covers it, and P2 back-fills anything missed within seconds while online.
 - **Both down** (internet out **and** the Terminal won't print offline): fall back per Q-OFF-1.
 
-❓ **Q-OFF-1: Fallback if both paths are down.** Options:
+✔ **Q-OFF-1: Fallback if both paths are down** (decided, D-013). Options considered:
 - **(a) Paper fallback:** staff work from Terminal receipts. *Simplest.*
 - **(b) Manual quick-entry on a tablet** from the synced Square catalog, matched to Square orders later.
 - **(c) Our own POS front-end** (Mobile Payments SDK with a Square Reader). Big scope.
@@ -771,7 +771,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | ID | Question | Blocks |
 |---|---|---|
 | ~~Q-BENCH-1~~ | ✔ Resolved: daily-use features and pain points recorded in §2.3 and §4 (FR-UI-15..21, FR-RTE-13 added); no stats used today | — |
-| Q-A-01..06 | Confirm shop assumptions (§3) | Sizing, routing |
+| ~~Q-A-01..06~~ | ✔ Resolved: all shop assumptions confirmed (§3). The Star label printer model is found in S8 | — |
 | ~~Q-OFF-1~~ | ✔ Resolved: paper fallback (D-013) | — |
 | ~~Q-ING-1~~ | ✔ Resolved: Moon KDS handles all routing, owned by the master tablet and editable remotely via the cloud (D-011) | — |
 | ~~Q-ING-2~~ | ✔ Resolved: Expo and Barback are the two ingest tablets (D-015), on different power outlets (confirmed 2026-12-27) | — |
@@ -861,3 +861,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.29 | 2026-12-27 | Owner confirmed two details: mixed-category tickets take the shortest threshold (FR-UI-02), and, for Expo, clearing a ticket is always an explicit action, never automatic on the last check-off (FR-UI-16) |
 | 0.30 | 2026-12-27 | Resolved Q-CUS (D-024): customer status board and ready texts moved to a new §11.2 Phase two candidates. Updated §4.5, §7.4.1 and M6 |
 | 0.31 | 2026-12-27 | Resolved Q-HW: the shop's tablets are 8 × URAO 10.1" Android 16, 1280×800 (RAM to confirm). Added spike S9 for the tablet, a charging note, and set the layout and performance targets to this tablet |
+| 0.32 | 2026-12-27 | All open questions resolved or deferred: closed Q-A-01..06 and marked Q-OFF-1 as decided. Only Q-LEGAL-1 and Q-PART-1 remain, deferred (D-023); the rest are M0 spike checks |
