@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.8 |
+| **Status** | DRAFT, revision 0.9 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -650,7 +650,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | M2 | Single-station KDS UI fed by the **printer path** (ingest + parse/OCR), plus the API poll for reconciliation | Orders on screen < 2 s; bump/recall; reconciliation fixes injected parse errors |
 | M3 | Multi-station routing, expo, multi-tablet LAN sync, failover, **formatting rules editor (FMT P0)**, **key/gamepad mapping + arcade buttons (INP P0)** | Chaos test: kill/rejoin tablets, Wi-Fi off/on; a full rush shift run with buttons only |
 | M4 | Cloud: webhook ingest, relay, stats upload, minimal dashboard | Offline buffer replays with no loss |
-| M5 | Pilot in the shop alongside paper or Fresh; fix what the bar finds | 2 weeks with no lost tickets |
+| M5 | Pilot in the shop, with Fresh KDS still running unbumped in the background as a backup (D-012); fix what the bar finds | 2 weeks with no lost tickets (cross-check against Fresh's ticket list) |
 | M6 | Parity extras: all-day counts, customer board, SMS, bump bar, reports | Fresh parity matrix fully green for P1 |
 
 ---
@@ -674,7 +674,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | Q-OFF-1 | Fallback when both the printer and API paths are down: paper / manual entry / own POS | Scope of M2–M6 |
 | ~~Q-ING-1~~ | ✔ Resolved: Moon KDS handles all routing, owned by the master tablet and editable remotely via the cloud (D-011) | — |
 | Q-ING-2 | Which tablets are ingest tablets? (e.g. Expo + one bar tablet, on different power circuits) | M3 |
-| Q-ING-3 | Is Fresh KDS live in the shop now? Can we run the spike alongside it (separate printer station) without disrupting service? | M0 |
+| ~~Q-ING-3~~ | ✔ Resolved: Fresh KDS keeps running in the background as a backup, with no staff bumping it; staff bump only Moon KDS (D-012) | — |
 | Q-LEGAL-1 | Square ToS check on printer emulation, **especially if production relies on the "Fresh KDS" entry** (it carries a third party's name in the Square UI). Decide after S1 shows which formats are viable | Pilot |
 | Q-PART-1 | Ask Square Developer Relations whether a KDS can join the same partner printer/KDS integration Fresh uses (the legitimate route to a structured LAN feed) | M0, in parallel |
 | Q-OFF-2 | Cellular failover for the router? | F1 |
@@ -706,7 +706,8 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | 2026-11-01 | D-008 | **Kotlin** (Jetpack Compose UI + shared pure-Kotlin core, Ktor cloud) | Owner has no language preference; Kotlin has no gaps against the requirements (§7.5) |
 | 2026-11-01 | D-009 | Day-one formatting presets: **milk types and espresso types** | Owner input |
 | 2026-11-01 | D-010 | Physical buttons on the **Expo tablet only** to start. Wireless preferred for placement at the bar, **if** it passes the S6 reliability spike; recommended design is an ESP32 Wi-Fi box with acknowledged presses | Owner input; robustness first |
-| 2026-12-27 | D-011 | **Moon KDS handles all routing** (Q-ING-1). Square sends every ticket to the ingest tablets only. Routing is set and handled on the **master KDS tablet**, and exposed to the web so it can be viewed and changed remotely through the cloud (FR-RTE-09..12). Square-routed mode (FR-RTE-08) is dropped | Owner decision (Ming) |
+| 2026-12-27 | D-011 | **Moon KDS handles all routing** (Q-ING-1). For Moon KDS, Square sends every ticket to the ingest tablets only (Fresh's own printer stations stay while it runs as a backup, D-012). Routing is set and handled on the **master KDS tablet**, and exposed to the web so it can be viewed and changed remotely through the cloud (FR-RTE-09..12). Square-routed mode (FR-RTE-08) is dropped | Owner decision (Ming) |
+| 2026-12-27 | D-012 | **Fresh KDS keeps running in parallel, for now, in the background only** (Q-ING-3). It stays as a backup that no one bumps; staff bump only Moon KDS. The Square printer stations Fresh uses stay alongside the Moon KDS ingest stations, so the M0 spikes and the M5 pilot run next to it | Owner decision (Ming): "Fresh will still run, but only in the background without any people bumping it." |
 
 ---
 
@@ -721,3 +722,4 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | 0.6 | 2026-11-01 | Expo screen always visible from the button box: positional bumps are fine; FR-INP-05 is now sized for reading from a distance |
 | 0.7 | 2026-12-27 | Notes from the 2026-12-26 discussion with Ming: one register, no online orders; label printer lag. Added §4.10 (Send & Stay firing, compact Moon-printed labels, Wi-Fi printer checks and ICMP keep-alive), spikes S7–S8 and Q-LBL-1. Square and Star facts marked to verify |
 | 0.8 | 2026-12-27 | Resolved Q-ING-1 (D-011): Moon KDS handles all routing. Added FR-RTE-09..12 (master tablet owns routing; remote view and change via the cloud with pending/applied/rejected status, history and rollback; offline queueing). Dropped FR-RTE-08 |
+| 0.9 | 2026-12-27 | Resolved Q-ING-3 (D-012): Fresh KDS keeps running in the background as an unbumped backup; staff bump only Moon KDS. Updated D-011 wording and the M5 pilot to match |
