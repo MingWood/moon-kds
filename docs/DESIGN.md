@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.28 |
+| **Status** | DRAFT, revision 0.29 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -178,7 +178,7 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 | ID | Requirement | Pri | Fresh | Status |
 |---|---|---|---|---|
 | FR-UI-01 | Ticket grid (tiles) layout, plus an optional rail/list layout | P0 | ✔ | Draft |
-| FR-UI-02 | Elapsed-time timer per ticket that turns **yellow, then red** after set times (e.g. 3 and 5 min), with the thresholds **configurable per Square category** (and optionally overridden per station). A ticket holding several categories takes the **shortest** threshold among the items shown at that station, and each item can show its own colour. **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
+| FR-UI-02 | Elapsed-time timer per ticket that turns **yellow, then red** after set times (e.g. 3 and 5 min), with the thresholds **configurable per Square category** (and optionally overridden per station). A ticket holding several categories takes the **shortest** threshold among the items shown at that station, and each item can show its own colour (confirmed by owner, 2026-12-27). **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
 | FR-UI-03 | Bump a whole order with one tap; check off single items by tapping an item (see FR-UI-16 for Expo). **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
 | FR-UI-04 | Recall / undo the last N bumped orders (at least the last 20, or last 30 min). **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
 | FR-UI-05 | Highlight modifiers, allergies and notes (e.g. "OAT", "EXTRA HOT", allergy keywords in red), driven by the formatting rules in §4.8 | P0 | ✔ | Draft |
@@ -192,7 +192,7 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 | FR-UI-13 | Status bar on every screen showing connectivity (LAN peers, cloud, Square) at all times | P0 | ~ | Draft |
 | FR-UI-14 | Dark theme by default, large touch targets (≥ 48 dp, ideally 64 dp), readable from 1.5 m | P0 | ✔ | Draft |
 | FR-UI-15 | **Pan and zoom the queue:** staff can scroll (pan) through every open order in the station's queue and pinch to zoom out to see more tickets at once or in to read one. Orders are always sorted **by the time they came in, oldest first**. A recalled order goes back to its original place in that order. **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
-| FR-UI-16 | **Item-level check-off at Expo:** Expo checks off individual items as they come out (e.g. the food when it arrives), and items bumped at a prep station show as ready on Expo. The **whole ticket clears only when every item in the order is checked off**, which happens automatically on the last item. Bumping the whole ticket early asks for confirmation. Checked items stay visible (struck through) until the ticket clears, and any check-off can be undone. **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
+| FR-UI-16 | **Item-level check-off at Expo:** Expo checks off individual items as they come out (e.g. the food when it arrives), and items bumped at a prep station show as ready on Expo. The **whole ticket clears only when every item in the order is checked off**, which happens automatically on the last item. Bumping the whole ticket early asks for confirmation (confirmed by owner, 2026-12-27). Checked items stay visible (struck through) until the ticket clears, and any check-off can be undone. **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
 | FR-UI-17 | **Dense ticket layout:** tickets size to their content (a one-drink ticket is short), so many more fit on screen than in Fresh. Ticket width, text size and density are adjustable per station, and the default must show at least 8 typical tickets on an 11" tablet. **Fixes a Fresh pain point (Q-BENCH-1).** | P0 | ~ | Draft |
 | FR-UI-18 | **Off-screen counter:** whenever tickets are off screen, a large badge on that edge shows **how many** (e.g. "+12 →") and the age of the oldest one hidden, coloured by the same yellow/red thresholds. Tapping it scrolls there. **Fixes a Fresh pain point (Q-BENCH-1).** | P0 | ✘ | Draft |
 | FR-UI-19 | **"Why isn't this here?" diagnostics:** on any tablet, staff can look up an order and see where each item was routed and why (the rule that matched), and which tablets have it. Every tablet continuously compares its copy with its peers; if it is behind or differs, it says so on screen ("missing 3 updates from Expo, catching up") instead of silently showing less. Connection problems and routing causes are named in plain words. **Fixes a Fresh pain point (Q-BENCH-1).** | P0 | ✘ | Draft |
@@ -846,3 +846,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.26 | 2026-12-27 | Confirmed A-04 (peak volume guess is fine for now) and A-06: the stations are Espresso, Slow Bar, Slow Bar Barback, Food, Barback and Expo. Updated §1 |
 | 0.27 | 2026-12-27 | Resolved Q-BENCH-1: recorded the Fresh features used daily. FR-UI-02 thresholds now per category; FR-UI-08 chime only on the receiving station's tablets; added FR-UI-15 (pan/zoom queue sorted by arrival) and FR-UI-16 (Expo item-level check-off, ticket clears when every item is done) |
 | 0.28 | 2026-12-27 | Q-BENCH-1 pain points with Fresh: added FR-UI-17 (dense layout), FR-UI-18 (off-screen counter), FR-UI-19 (missing-item diagnostics), FR-UI-20 (choose fields and text size), FR-UI-21 (forgiving taps) and FR-RTE-13 (fix routing mid-service without the Terminal) |
+| 0.29 | 2026-12-27 | Owner confirmed two details: mixed-category tickets take the shortest threshold (FR-UI-02), and Expo auto-clears on the last item with confirmation for an early clear (FR-UI-16) |
