@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.26 |
+| **Status** | DRAFT, revision 0.27 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -110,8 +110,7 @@ option to show open (unpaid) checks.
    **and** the structured, recoverable data of the API. Fresh makes you pick one.
 3. Peer-to-peer replication, so no single tablet or cloud is a point of failure.
 
-❓ **Q-BENCH-1:** Is Fresh currently running in the shop, and in which mode? Which features do you rely on
-and which annoy you?
+✔ **Q-BENCH-1 resolved (2026-12-27, not exhaustive):** Fresh runs in the background as a backup (D-012). Features the shop **relies on daily**, all P0 and marked in §4: category-based routing (FR-RTE-01); ticket colours turning yellow then red after times set **per category** (FR-UI-02); a new-ticket sound only at the right station's tablet (FR-UI-08); recalling an order (FR-UI-04); panning and zooming the queue, sorted by arrival time (FR-UI-15); and **item-level check-off**, where Expo checks off items as they come out and the ticket clears only when every item is done (FR-UI-03, FR-UI-16). **Not used today:** any statistics features, so the dashboard stats (FR-STA-03..05) stay P1 or lower. No dislikes given yet; add them here as they come up.
 
 ---
 
@@ -156,7 +155,7 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 ### 4.2 Routing & stations (RTE)
 | ID | Requirement | Pri | Fresh | Status |
 |---|---|---|---|---|
-| FR-RTE-01 | Route line items to stations by Square category, item, or modifier rules | P0 | ✔ | Draft |
+| FR-RTE-01 | Route line items to stations by Square category, item, or modifier rules. **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
 | FR-RTE-02 | One order can split across several stations, each seeing only its own items (with an optional "other items" hint) | P0 | ✔ | Draft |
 | FR-RTE-03 | Expo station sees the whole order and the bump status from every prep station | P0 | ✔ | Draft |
 | FR-RTE-04 | Any tablet can take over any station's role (failover) in two taps or fewer | P0 | ~ | Draft |
@@ -173,19 +172,21 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 | ID | Requirement | Pri | Fresh | Status |
 |---|---|---|---|---|
 | FR-UI-01 | Ticket grid (tiles) layout, plus an optional rail/list layout | P0 | ✔ | Draft |
-| FR-UI-02 | Elapsed-time timer per ticket with colour thresholds (e.g. green, then yellow at 3 min, red at 5 min), configurable per station | P0 | ✔ | Draft |
-| FR-UI-03 | Bump a whole order with one tap; bump single items by tapping an item | P0 | ✔ | Draft |
-| FR-UI-04 | Recall / undo the last N bumped orders (at least the last 20, or last 30 min) | P0 | ✔ | Draft |
+| FR-UI-02 | Elapsed-time timer per ticket that turns **yellow, then red** after set times (e.g. 3 and 5 min), with the thresholds **configurable per Square category** (and optionally overridden per station). A ticket holding several categories takes the **shortest** threshold among the items shown at that station, and each item can show its own colour. **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
+| FR-UI-03 | Bump a whole order with one tap; check off single items by tapping an item (see FR-UI-16 for Expo). **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
+| FR-UI-04 | Recall / undo the last N bumped orders (at least the last 20, or last 30 min). **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
 | FR-UI-05 | Highlight modifiers, allergies and notes (e.g. "OAT", "EXTRA HOT", allergy keywords in red), driven by the formatting rules in §4.8 | P0 | ✔ | Draft |
 | FR-UI-06 | Show order number or customer name, source (in-store, online, delivery) and dine-in or to-go | P0 | ✔ | Draft |
 | FR-UI-07 | All-day counts: running totals of items outstanding (e.g. "6× Oat Latte") | P1 | ✔ | Draft |
-| FR-UI-08 | Audible chime on a new order, configurable per station | P0 | ✔ | Draft |
+| FR-UI-08 | Audible chime on a new order, **only on the tablets whose station receives items from it** (no sound elsewhere), with the sound configurable per station. **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
 | FR-UI-09 | Item consolidation: identical items with identical modifiers grouped as "2×" | P1 | ✔ | Draft |
 | FR-UI-10 | Mark in progress / started (e.g. tap the header), visible to other stations | P1 | ~ | Draft |
 | FR-UI-11 | Prioritise or rush a ticket; pin it to the front | P2 | ? | Draft |
 | ~~FR-UI-12~~ | Hardware bump bar / keypad / arcade-button support. **Parked (D-016)**, see §11.1 | — | ✔ | Parked |
 | FR-UI-13 | Status bar on every screen showing connectivity (LAN peers, cloud, Square) at all times | P0 | ~ | Draft |
 | FR-UI-14 | Dark theme by default, large touch targets (≥ 48 dp, ideally 64 dp), readable from 1.5 m | P0 | ✔ | Draft |
+| FR-UI-15 | **Pan and zoom the queue:** staff can scroll (pan) through every open order in the station's queue and pinch to zoom out to see more tickets at once or in to read one. Orders are always sorted **by the time they came in, oldest first**. A recalled order goes back to its original place in that order. **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
+| FR-UI-16 | **Item-level check-off at Expo:** Expo checks off individual items as they come out (e.g. the food when it arrives), and items bumped at a prep station show as ready on Expo. The **whole ticket clears only when every item in the order is checked off**, which happens automatically on the last item. Bumping the whole ticket early asks for confirmation. Checked items stay visible (struck through) until the ticket clears, and any check-off can be undone. **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
 
 ### 4.4 Cross-device sync (SYN)
 | ID | Requirement | Pri | Fresh | Status |
@@ -747,7 +748,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 
 | ID | Question | Blocks |
 |---|---|---|
-| Q-BENCH-1 | Fresh KDS experience: what you like and dislike | §4 priorities |
+| ~~Q-BENCH-1~~ | ✔ Resolved: daily-use features recorded in §2.3 and §4 (FR-UI-15/16 added); no stats used today; no dislikes given yet | — |
 | Q-A-01..06 | Confirm shop assumptions (§3) | Sizing, routing |
 | ~~Q-OFF-1~~ | ✔ Resolved: paper fallback (D-013) | — |
 | ~~Q-ING-1~~ | ✔ Resolved: Moon KDS handles all routing, owned by the master tablet and editable remotely via the cloud (D-011) | — |
@@ -832,3 +833,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.24 | 2026-12-27 | Resolved Q-OFF-2 (D-022): existing Comcast Business cellular backup into a UniFi Dream gateway. Updated the §8 network row (UniFi SSID settings to confirm in M0) and removed the optional on-site box |
 | 0.25 | 2026-12-27 | Deferred Q-LEGAL-1 and Q-PART-1 to a later phase (D-023) |
 | 0.26 | 2026-12-27 | Confirmed A-04 (peak volume guess is fine for now) and A-06: the stations are Espresso, Slow Bar, Slow Bar Barback, Food, Barback and Expo. Updated §1 |
+| 0.27 | 2026-12-27 | Resolved Q-BENCH-1: recorded the Fresh features used daily. FR-UI-02 thresholds now per category; FR-UI-08 chime only on the receiving station's tablets; added FR-UI-15 (pan/zoom queue sorted by arrival) and FR-UI-16 (Expo item-level check-off, ticket clears when every item is done) |
