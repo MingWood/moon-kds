@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.19 |
+| **Status** | DRAFT, revision 0.20 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -217,7 +217,7 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 | FR-ADM-02 | Admin settings behind a PIN | P0 | ✔ | Draft |
 | FR-ADM-03 | Config is versioned and synced (local and cloud), so a replacement tablet comes up fully configured | P0 | ✔ | Draft |
 | FR-ADM-04 | Kiosk mode: app starts on boot, staff can't leave it, and it stays awake | P0 | ~ | Draft |
-| FR-ADM-05 | Square OAuth connection is managed from the dashboard | P0 | ✔ | Draft |
+| FR-ADM-05 | Square OAuth connection is managed from the dashboard, using Moon KDS's **own Square app with read-only scopes**, separate from Moonbase's Square access (§7.4.5) | P0 | ✔ | Draft |
 | FR-ADM-06 | Guided setup checklist for ingest tablets: Device MAC, static IP / DHCP reservation, battery-optimisation exemption, Square printer station test print | P0 | ~ | Draft |
 
 ### 4.8 Custom ticket formatting (FMT)
@@ -521,7 +521,21 @@ How Moonbase talks to Moon Cloud:
 - **Writes** (routing and formatting edits, pairing, Square connection): the Moonbase backend calls the **`cloud-server` internal API** over the Compose network with a service token, passing the signed-in Moonbase user and role. `cloud-server` turns each change into a signed event and relays it to the master tablet. Moonbase never writes to the `kds` schema directly.
 - **Login and roles:** Moonbase's own login. Owner/admin roles gate remote edits (FR-RTE-11).
 
-#### 7.4.5 Monitoring and alerts
+#### 7.4.5 Square access: separate from Moonbase (D-018)
+- Moonbase already has Square API access for managing items. **Moon KDS does not reuse it**: no shared application, token, webhook subscription or code path.
+- **Own Square application:** a separate app in the Square Developer Dashboard ("Moon KDS"), with its own application ID, secret, webhook subscriptions and signature key. A sandbox app for staging, a production app for production.
+- **Own, read-only permissions:** the shop's Square account authorizes the app through **OAuth with only the scopes Moon KDS needs**:
+  - `ORDERS_READ` for orders, webhooks, the poll and the outage back-fill;
+  - `ITEMS_READ` for catalog categories and modifiers, used by routing and formatting rules;
+  - `MERCHANT_PROFILE_READ` for locations;
+  - `PAYMENTS_READ` only if the `payment.*` webhooks turn out to be needed.
+
+  No write scopes, so Moon KDS can never change items, prices or orders. If a later feature needs to write (e.g. marking an order ready in Square), that scope is added deliberately and recorded here.
+- **Why OAuth and not the app's personal access token:** a personal access token carries the full permissions of the account, while an OAuth token is limited to the scopes granted. ⚠ *To verify in M0:* that a second OAuth app can be authorized on the same seller account alongside Moonbase's, and that the scopes above cover the Orders, Catalog and webhook calls.
+- **Managing it:** permissions are seen and revoked in the shop's Square account (*Apps*) without touching Moonbase. The token is refreshed automatically (F11) and stored in the secret store (§7.4.3).
+- **Tablets:** the on-site poll (P2) uses the same read-only Moon KDS token, which limits the damage if a tablet is lost (see Q-ARCH-2, NFR-SEC-02).
+
+#### 7.4.6 Monitoring and alerts
 - Shown in Moonbase (above), plus alerts sent outside the stack, so they still arrive when the EC2 box is down:
   - an uptime check on the public health endpoint;
   - no Square webhook received during open hours for 15 minutes while the tablets report new orders;
@@ -745,7 +759,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | ~~Q-CLOUD-1~~ | ✔ Resolved: Ktor container on the Moonbase AWS stack, Aurora `kds` schema, UI in Moonbase (D-017) | — |
 | ~~Q-CLOUD-2~~ | ✔ Resolved: no staging Aurora. Staging uses the Postgres container on the staging EC2 instance, with a `kds` schema, deployed by hand like the rest of staging | — |
 | ~~Q-CLOUD-3~~ | ✔ Resolved: Cloudflare DNS for staging and Moonbase's own domain for production, each pointing at its EC2 instance; the existing Nginx routes `/kds/` to the `cloud-server` container | — |
-| Q-CLOUD-4 | Does Moonbase already hold a Square connection? If so, should Moon Cloud reuse it or get its own OAuth app and token? | M4 |
+| ~~Q-CLOUD-4~~ | ✔ Resolved: Moonbase's Square access is not reused. Moon KDS gets its own Square app and an OAuth token with read-only scopes (D-018). Still to verify in M0: a second app on the same seller account, and the exact scopes | M0 |
 | ~~Q-TECH-1~~ | ✔ Resolved: Kotlin (D-008) | — |
 | ~~Q-FMT-1~~ | ✔ Resolved: milk and espresso types on day one (D-009). Still to do: confirm the exact modifier lists and colours from the Square catalog | M3 |
 | ~~Q-INP-1~~ | ✔ Resolved: Expo only; wireless preferred if it passes S6 (D-010) | — |
@@ -778,6 +792,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 2026-12-27 | D-015 | **Expo and Barback are the two ingest tablets** (Q-ING-2). They are the only Moon KDS tablets that receive orders from the Square Terminal (as printer stations), and they share every order with the other tablets over LAN sync. They are on **different power outlets**, so one outlet failing can't take out both |  Owner decision (Ming): "Expo and Barback are the two tablets that should get all the orders from the Square Terminal." |
 | 2026-12-27 | D-016 | **Physical buttons are out of scope for the MVP and parked as a future consideration** (§11.1), with no commitment to build them later. This parks the INP part of D-007 and all of D-010; touch is the only input | Owner decision (Ming) |
 | 2026-12-27 | D-017 | **Moon Cloud runs on the existing Moonbase AWS stack** (Q-CLOUD-1): a separate Ktor Docker container in the Moonbase Compose deploy on the staging and production EC2 instances, with its own `kds` schema and database user on the Aurora Postgres. **All web UI (dashboard, remote config, monitoring) is built in the Moonbase app** (Python + React/TypeScript) | Owner direction (Ming): reuse existing infrastructure |
+| 2026-12-27 | D-018 | **Moon KDS has its own Square application and token**, separate from Moonbase's Square access, authorized by OAuth with read-only scopes (`ORDERS_READ`, `ITEMS_READ`, `MERCHANT_PROFILE_READ`, and `PAYMENTS_READ` if needed) (Q-CLOUD-4) | Owner direction (Ming): decouple the two, with permissions managed separately |
 
 ---
 
@@ -803,3 +818,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.17 | 2026-12-27 | Resolved Q-CLOUD-1 (D-017): Moon Cloud as its own container on the Moonbase EC2 instances, `kds` schema on Aurora, all web UI in Moonbase. Rewrote §7.4 (hosting, storage and tables, backups, the Moonbase read/write split, monitoring). Updated NFR-COST-01, FR-STA-03, §7.5.4, the §7.1 diagram and M4. Added Q-CLOUD-2..4 |
 | 0.18 | 2026-12-27 | Resolved Q-CLOUD-2: staging uses the Postgres container on the staging EC2 instance (no staging Aurora), deployed by hand; staging KDS data is disposable |
 | 0.19 | 2026-12-27 | Resolved Q-CLOUD-3: public HTTPS via Cloudflare DNS (staging) and Moonbase's domain (production) to the existing Nginx on each EC2 instance, which routes `/kds/` to the `cloud-server` container. Added the routes and the Nginx settings for WebSockets and webhook signatures |
+| 0.20 | 2026-12-27 | Resolved Q-CLOUD-4 (D-018): Moon KDS gets its own Square app and an OAuth token with read-only scopes, separate from Moonbase's Square access. Added §7.4.5; monitoring is now §7.4.6. Updated FR-ADM-05 |
