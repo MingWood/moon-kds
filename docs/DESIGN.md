@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.24 |
+| **Status** | DRAFT, revision 0.25 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -456,7 +456,7 @@ How the master fits the peer-to-peer design (§7.2): the master is the **only wr
 - **Reconcile with P2:** match on the ticket number shown on the Square order (`ticket_name`/display number) plus time.
   Each field is tagged by source; API data wins.
 - **Legal / ToS:** emulating a generic printer protocol for interoperability is our working assumption. We **do not**
-  use or imitate the "Fresh KDS" model. ❓ **Q-LEGAL-1:** check the Square seller ToS before the pilot.
+  use or imitate the "Fresh KDS" model. ⏸ **Q-LEGAL-1:** Square seller ToS check, **deferred to a later phase** (D-023).
 
 #### 7.3.3 API path (P2)
 1. **Cloud webhook:** Square webhook (`order.created`, `order.updated`, `order.fulfillment.updated`, `payment.*`)
@@ -753,8 +753,8 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | ~~Q-ING-1~~ | ✔ Resolved: Moon KDS handles all routing, owned by the master tablet and editable remotely via the cloud (D-011) | — |
 | ~~Q-ING-2~~ | ✔ Resolved: Expo and Barback are the two ingest tablets (D-015), on different power outlets (confirmed 2026-12-27) | — |
 | ~~Q-ING-3~~ | ✔ Resolved: Fresh KDS keeps running in the background as a backup, with no staff bumping it; staff bump only Moon KDS (D-012) | — |
-| Q-LEGAL-1 | Square ToS check on printer emulation, **especially if production relies on the "Fresh KDS" entry** (it carries a third party's name in the Square UI). Decide after S1 shows which formats are viable | Pilot |
-| Q-PART-1 | Ask Square Developer Relations whether a KDS can join the same partner printer/KDS integration Fresh uses (the legitimate route to a structured LAN feed) | M0, in parallel |
+| ⏸ Q-LEGAL-1 | **Deferred to a later phase (D-023).** Square ToS check on printer emulation, especially since production relies on the "Fresh KDS" entry (D-019), which carries a third party's name in the Square UI | Later phase |
+| ⏸ Q-PART-1 | **Deferred to a later phase (D-023).** Ask Square Developer Relations whether a KDS can join the partner printer/KDS integration Fresh uses (a sanctioned route with its own printer entry) | Later phase |
 | ~~Q-OFF-2~~ | ✔ Resolved: already in place, Comcast Business cellular backup into the UniFi gateway (D-022) | — |
 | ~~Q-ARCH-1~~ | ✔ Resolved: peer-to-peer, no hub (D-020) | — |
 | ~~Q-ARCH-2~~ | ✔ Resolved: read-only token on the Expo and Barback tablets, no on-site box (D-021) | — |
@@ -799,6 +799,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 2026-12-27 | D-020 | **Peer-to-peer replication with no hub tablet** (Q-ARCH-1). Every tablet holds the full log; losing any one tablet never stops ordering or sync | Owner (Ming): robustness is the number one non-functional requirement |
 | 2026-12-27 | D-021 | **The read-only Square token lives on the Expo and Barback tablets** (Keystore-encrypted), with the refresh token in the cloud; no dedicated on-site box (Q-ARCH-2) | Owner approval (Ming); token is read-only (D-018), and an extra box would be another point of failure |
 | 2026-12-27 | D-022 | **Internet backup already exists:** the Comcast Business modem's cellular backup feeds the UniFi Dream gateway; no extra LTE modem (Q-OFF-2) | Owner input (Ming) |
+| 2026-12-27 | D-023 | **Q-LEGAL-1 (Square ToS review) and Q-PART-1 (Square partner program) are deferred to a later phase.** They no longer block M0 or the build | Owner decision (Ming) |
 
 ---
 
@@ -829,3 +830,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.22 | 2026-12-27 | Resolved Q-ARCH-1 (D-020): peer-to-peer, no hub. Updated §7.2, F2 and F6 |
 | 0.23 | 2026-12-27 | Resolved Q-ARCH-2 (D-021): read-only Square token on the two ingest tablets, refresh token in the cloud, no on-site box. Updated §7.3.3 and NFR-SEC-02 |
 | 0.24 | 2026-12-27 | Resolved Q-OFF-2 (D-022): existing Comcast Business cellular backup into a UniFi Dream gateway. Updated the §8 network row (UniFi SSID settings to confirm in M0) and removed the optional on-site box |
+| 0.25 | 2026-12-27 | Deferred Q-LEGAL-1 and Q-PART-1 to a later phase (D-023) |
