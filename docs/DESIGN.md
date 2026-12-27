@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.22 |
+| **Status** | DRAFT, revision 0.23 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -313,7 +313,7 @@ Ming's note: the Moon KDS tablets will probably send that periodic ping themselv
 | NFR-PERF-01 | UI interaction latency under 100 ms; 60 fps scrolling with 50+ open tickets | Target |
 | NFR-PERF-02 | Order showing on screen within 3 s p95 while online (FR-ORD-02); sync within 500 ms p95 on LAN (FR-SYN-01) | Target |
 | NFR-SEC-01 | All LAN traffic authenticated (per-device keys issued at pairing) and encrypted (TLS or Noise) | Required |
-| NFR-SEC-02 | Square tokens stored only in the cloud (and optionally the hub), never on ordinary display tablets | ❓ |
+| NFR-SEC-02 | Square tokens: the refresh token only in the cloud; the read-only access token also on the two ingest tablets (Expo, Barback), Keystore-encrypted; never on other tablets (D-021) | Required |
 | NFR-SEC-03 | No customer PII kept longer than needed (keep names and phone numbers 24 h on device, configurable in the cloud) | Target |
 | NFR-OPS-01 | Remote logs and crash reports; device health on the dashboard (battery, last seen, version) | Target |
 | NFR-OPS-02 | Staged app updates (one tablet first), never during open hours unless forced | Target |
@@ -465,9 +465,9 @@ How the master fits the peer-to-peer design (§7.2): the master is the **only wr
    Orders API (`SearchOrders`, updated since the last cursor) every 2–5 s while online, and write the same `OrderReceived` events.
    This keeps orders flowing **when our cloud is down but the internet is up** (F2).
 - Both paths produce events keyed on `square_order_id + version`, so duplicates collapse (FR-ORD-03).
-- ❓ **Q-ARCH-2:** The on-site path means a Square access token lives on at least one tablet. It's acceptable with
-  Android Keystore encryption, but it's a trade-off (NFR-SEC-02). Option: a small dedicated on-site box
-  (Raspberry Pi or mini-PC) as the ingestor and an always-on peer instead of a tablet.
+- ✔ **Q-ARCH-2 resolved (D-021):** the **read-only** Moon KDS Square token (D-018) lives on the **Expo and Barback** ingest tablets only, encrypted with the Android Keystore. No separate on-site box, which would be one more device that can fail.
+  - The cloud holds the refresh token and delivers each new access token to the two ingest tablets over the encrypted, authenticated sync/relay channel. Square access tokens last about 30 days, far longer than the expected outages, so a cloud outage never stops the poll.
+  - Other tablets never receive the token. A lost or replaced ingest tablet is removed from the device list, and the token can be revoked in Square at any time without touching Moonbase.
 - Check during the Square API spike: polling rate limits and the real webhook latency.
 
 ### 7.4 Cloud component (Moon Cloud)
@@ -757,7 +757,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | Q-PART-1 | Ask Square Developer Relations whether a KDS can join the same partner printer/KDS integration Fresh uses (the legitimate route to a structured LAN feed) | M0, in parallel |
 | Q-OFF-2 | Cellular failover for the router? | F1 |
 | ~~Q-ARCH-1~~ | ✔ Resolved: peer-to-peer, no hub (D-020) | — |
-| Q-ARCH-2 | Square token on a tablet vs dedicated on-site box | M2, NFR-SEC-02 |
+| ~~Q-ARCH-2~~ | ✔ Resolved: read-only token on the Expo and Barback tablets, no on-site box (D-021) | — |
 | ~~Q-CLOUD-1~~ | ✔ Resolved: Ktor container on the Moonbase AWS stack, Aurora `kds` schema, UI in Moonbase (D-017) | — |
 | ~~Q-CLOUD-2~~ | ✔ Resolved: no staging Aurora. Staging uses the Postgres container on the staging EC2 instance, with a `kds` schema, deployed by hand like the rest of staging | — |
 | ~~Q-CLOUD-3~~ | ✔ Resolved: Cloudflare DNS for staging and Moonbase's own domain for production, each pointing at its EC2 instance; the existing Nginx routes `/kds/` to the `cloud-server` container | — |
@@ -797,6 +797,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 2026-12-27 | D-018 | **Moon KDS has its own Square application and token**, separate from Moonbase's Square access, authorized by OAuth with read-only scopes (`ORDERS_READ`, `ITEMS_READ`, `MERCHANT_PROFILE_READ`, and `PAYMENTS_READ` if needed) (Q-CLOUD-4) | Owner direction (Ming): decouple the two, with permissions managed separately |
 | 2026-12-27 | D-019 | **The printer path is expected to deliver text, not images.** Moon KDS registers with Square as the "Fresh KDS" printer model, as Fresh does today. OCR becomes a contingency, built only if S1 shows raster. Moon KDS renders its own images for anything it prints. The Square API stays as the backup order path, the outage back-fill and the catalog source | Owner input (Ming) |
 | 2026-12-27 | D-020 | **Peer-to-peer replication with no hub tablet** (Q-ARCH-1). Every tablet holds the full log; losing any one tablet never stops ordering or sync | Owner (Ming): robustness is the number one non-functional requirement |
+| 2026-12-27 | D-021 | **The read-only Square token lives on the Expo and Barback tablets** (Keystore-encrypted), with the refresh token in the cloud; no dedicated on-site box (Q-ARCH-2) | Owner approval (Ming); token is read-only (D-018), and an extra box would be another point of failure |
 
 ---
 
@@ -825,3 +826,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.20 | 2026-12-27 | Resolved Q-CLOUD-4 (D-018): Moon KDS gets its own Square app and an OAuth token with read-only scopes, separate from Moonbase's Square access. Added §7.4.5; monitoring is now §7.4.6. Updated FR-ADM-05 |
 | 0.21 | 2026-12-27 | D-019: printer path expected to carry text via the "Fresh KDS" model, so OCR is a contingency only (FR-ORD-09/11/12, F1c, §7.1, §7.3, S3, M2, module list). Fixed a broken sentence in §2 |
 | 0.22 | 2026-12-27 | Resolved Q-ARCH-1 (D-020): peer-to-peer, no hub. Updated §7.2, F2 and F6 |
+| 0.23 | 2026-12-27 | Resolved Q-ARCH-2 (D-021): read-only Square token on the two ingest tablets, refresh token in the cloud, no on-site box. Updated §7.3.3 and NFR-SEC-02 |
