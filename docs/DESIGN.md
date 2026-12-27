@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.6 |
+| **Status** | DRAFT, revision 0.7 |
 | **Owner** | Moonwake Roasters |
-| **Last updated** | 2026-11-01 |
+| **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
 
 > This document is the single source of truth for requirements, architecture and decisions.
@@ -121,7 +121,9 @@ and which annoy you?
 | A-02 | **8 Android tablets today; the count will change.** The design must handle adding or removing tablets without Square-side changes (FR-RTE-07) | ✔ confirmed |
 | A-03 | One shop Wi-Fi network (one router or AP), with clients allowed to see each other (no "AP isolation") | ❓ |
 | A-04 | Peak volume of about 60–120 orders per hour, 1–8 items per order | ❓ |
-| A-05 | Order sources: in-person on the Terminal, plus Square Online and online ordering/delivery integrations that land in Square Orders | ❓ |
+| A-05 | **One register (the Terminal), no online orders.** Every order is in person on the Terminal | ✔ confirmed (2026-12-26) |
+| A-08 | Today, kitchen tickets and labels fire **only after the customer pays and tips**, which adds delay before the bar sees an order (see §4.10.1) | ✔ confirmed (2026-12-26) |
+| A-09 | Drink labels print on a **Star Micronics Wi-Fi label printer** (model unknown) that sometimes takes **5–10 s** to print. Fresh KDS tablets on Square printer profiles get tickets more reliably | ✔ reported (2026-12-26); model ❓ |
 | A-06 | Stations: Espresso/Hot bar, Cold bar, Food/Pastry, Expo/Handoff | ❓ |
 | A-07 | Staff are not technical, so setup and recovery must be guided and run from the tablets | ✔ assumed |
 
@@ -300,6 +302,48 @@ Why D beats Bluetooth for robustness: wireless itself isn't the main risk. The r
 ✔ **Line of sight (resolved, Q-INP-2):** the Expo screen is always visible from the button box, though sometimes just out of reach.
 So positional actions ("bump ticket 3") and cursor-based actions are both safe to offer. Design for reading from a distance: large
 position numbers on each ticket header and a thick, high-contrast cursor (FR-INP-05). The undo (FR-INP-07) stays as normal error recovery.
+
+### 4.10 Ticket timing and label printing (FIRE, LBL)
+*Source: discussion with Ming, 2026-12-26.* The main pain today is **label printer lag**. ⚠ Statements about Square
+and Star behaviour in this section are **to be verified** in the spikes listed.
+
+#### 4.10.1 Fire tickets before payment ("Send and Stay")
+- ⚠ *To verify:* Square's **Send & Stay** (Quick Service mode, Open Checks on, a "Stay" button added to checkout) reportedly fires
+  tickets to printers and KDS **before** payment on Square Terminal. It may need **Square Plus or Premium (~$49/mo)**. One forum
+  seller said switching modes started a Plus trial automatically.
+- This removes the pay-and-tip wait from ticket time. It also means orders can change or be voided after they're fired, so the KDS must handle that.
+
+| ID | Requirement | Pri | Fresh | Status |
+|---|---|---|---|---|
+| FR-FIRE-01 | Show orders **fired before payment** (Send & Stay / open checks), marked "unpaid" until payment, then cleared without moving or re-chiming the ticket | P1 | ✔ (Show Open Checks) | ⚠ Verify (S7) |
+| FR-FIRE-02 | **Add-after-Stay:** items added to an already-fired check appear on the same ticket, highlighted as new, and route to their stations | P1 | ? | ⚠ Verify (S7) |
+| FR-FIRE-03 | **Voids after firing:** a voided item or check is struck through with an alert on every affected station, never silently removed | P1 | ? | ⚠ Verify (S7) |
+| FR-FIRE-04 | Stats record both **fired time** and **paid time**, so ticket-time reports stay comparable before and after Send & Stay | P2 | ✘ | Draft |
+
+#### 4.10.2 Compact custom labels printed by Moon KDS
+- Moon KDS owns the label layout and prints **directly to the Star label printer from an Android tablet** (StarXpand SDK).
+- ⚠ *To verify:* on **continuous liner-free stock**, label length follows the printed image plus a cut command, so labels can be compact and vary in size.
+- ⚠ *To verify:* Star printers often accept **one connection at a time**, so **Square should stop printing to the Star** once Moon KDS owns labels. Otherwise the two senders compete and add lag.
+
+| ID | Requirement | Pri | Fresh | Status |
+|---|---|---|---|---|
+| FR-LBL-01 | Moon KDS renders drink labels from its own **template** (item, modifiers with the FMT abbreviations, customer name, ticket #, "n of m" for multi-drink orders) | P1 | ~ | Draft (Q-LBL-1) |
+| FR-LBL-02 | Labels print **from one designated tablet** (with a failover tablet) straight to the Star printer via the StarXpand SDK, over the LAN with no internet needed | P1 | ✘ | Draft |
+| FR-LBL-03 | **Compact, variable-length labels:** length fits the content plus a cut command on continuous liner-free stock | P1 | ✘ | ⚠ Verify (S8) |
+| FR-LBL-04 | **Print queue with status:** retries on failure, shows "label printing / failed / done" per drink, and offers a one-tap reprint. A failure is never silent | P1 | ✘ | Draft |
+| FR-LBL-05 | **One sender at a time:** only the active label tablet holds the printer connection. Setup checklist reminds staff to remove the Star from Square's printer stations | P1 | ✘ | Draft |
+| FR-LBL-06 | Trigger options: print labels when the order is received (default) or when a station starts it | P2 | ✘ | Draft |
+| FR-LBL-07 | **Printer keep-alive:** label tablets send a periodic **ICMP ping** (not port 9100) to each printer, to keep its Wi-Fi link out of power saving, and log the round-trip time | P1 | ✘ | Draft |
+| FR-LBL-08 | Printer health in the status bar: last ping, last successful print, average print latency; alert if latency goes over 3 s | P1 | ✘ | Draft |
+
+#### 4.10.3 Wi-Fi printer checks (do these first; no code needed)
+⚠ *To verify:* the likely cause of the 5–10 s lag is the printer's **Wi-Fi link or power saving**. Try, in order:
+1. **Ethernet** if the printer has a port.
+2. A **fixed IP** (DHCP reservation).
+3. Turn off **Wi-Fi power saving** in the printer's web settings.
+4. Run a **continuous ping** to the printer during a rush and look for spikes or dropouts.
+
+Ming's note: the Moon KDS tablets will probably send that periodic ping themselves to keep the printers' Wi-Fi warm (plain ICMP, not port 9100), which is FR-LBL-07.
 
 ---
 
@@ -568,6 +612,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | Power | Always-on chargers; battery-protection mode (charge to 85%) where the device supports it | |
 | Network | Dedicated SSID or VLAN for KDS with client-to-client traffic allowed; ideally a UPS on the router | |
 | Optional | Raspberry Pi 5 / mini-PC as an always-on peer and ingestor (Q-ARCH-2) | |
+| Label printer | Star Micronics Wi-Fi label printer, model unknown. Prefer Ethernet if it has a port; fixed IP; Wi-Fi power saving off (§4.10.3) | Which model? Ethernet port? Liner-free stock? |
 | Buttons | **Expo only (v1).** Production: a mains-powered ESP32 Wi-Fi button box (3–5 sealed 60 mm arcade buttons, RGB status LED, beeper, optional USB-HID fallback). Prototype: an off-the-shelf BT keypad. Wired USB + powered OTG hub is the fallback if S6 fails (§4.9.1) | Mains power at the bar spot? |
 
 ---
@@ -590,6 +635,8 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 4. **S4, API timing:** webhook and poll latency vs the printer path; confirm a field that reliably links a printed ticket to its Square order.
 5. **S5, multi-printer behaviour:** Terminal with 2 ingest printers. Are both printed in parallel? Is there a retry if one is down? Error pop-ups on the Terminal?
 6. **S6, button reliability:** at the real bar location during service hours, compare wired USB, a BT keypad and an ESP32 Wi-Fi prototype. Run 1,000 presses each, including presses after 5/30/120 min idle, a microwave or blender running, and a router reboot. Measure missed and duplicate presses, latency, and reconnect time against FR-INP-16.
+7. **S7, Send & Stay:** confirm whether Send & Stay works on the Terminal and whether it needs Square Plus/Premium. Check that Fresh KDS (and the printer path) receives the fired ticket, items added after Stay, and voids.
+8. **S8, label printer:** identify the Star model. Run a continuous ping during a rush, then repeat with Wi-Fi power saving off and with Ethernet if available. Print a compact variable-length label from a tablet via StarXpand and confirm the cut. Confirm whether the Star accepts a second connection while Square is also printing to it.
 
 | M | Scope | Exit criteria |
 |---|---|---|
@@ -633,6 +680,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | ~~Q-INP-1~~ | ✔ Resolved: Expo only; wireless preferred if it passes S6 (D-010) | — |
 | Q-INP-2 | Partly resolved: the Expo screen is always visible from the box (sometimes out of reach). Still open: which actions and how many buttons (settle with the BT prototype) | M3 |
 | Q-INP-3 | Is there mains power (an outlet or USB) at the button location? Is Ethernet nearby (for a PoE/Ethernet box)? | M3 |
+| Q-LBL-1 | Should Moon KDS take over label printing, with Square no longer printing to the Star? | M3 |
 | Q-CUS | Customer status board / SMS wanted? | M6 |
 | Q-HW | Existing tablets, bump bars? | M5 |
 
@@ -664,3 +712,4 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | 0.4 | 2026-11-01 | Added §4.8 custom formatting rules (FMT), §4.9 peripheral input / arcade buttons (INP), and the technology comparison matrix plus recommendation (§7.5) |
 | 0.5 | 2026-11-01 | Resolved Q-TECH-1 (Kotlin), Q-FMT-1 (milk + espresso), Q-INP-1 (Expo only). Added the wireless-vs-wired button trade-off (§4.9.1), FR-INP-12..19 and spike S6 |
 | 0.6 | 2026-11-01 | Expo screen always visible from the button box: positional bumps are fine; FR-INP-05 is now sized for reading from a distance |
+| 0.7 | 2026-12-27 | Notes from the 2026-12-26 discussion with Ming: one register, no online orders; label printer lag. Added §4.10 (Send & Stay firing, compact Moon-printed labels, Wi-Fi printer checks and ICMP keep-alive), spikes S7–S8 and Q-LBL-1. Square and Star facts marked to verify |
