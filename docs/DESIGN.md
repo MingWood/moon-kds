@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.20 |
+| **Status** | DRAFT, revision 0.21 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -87,9 +87,11 @@ Epson: its own discovery) and accept print jobs on TCP 9100.
 raster bitmaps, not text** ([Epson TM-m30 analysis](https://wes4m.io/posts/epson_rev/);
 [Star TSP143 bridge](https://github.com/jeff-johnson/tsp143-bridge)). If that's true, an emulated printer
 receives a **picture of the ticket**, and we would have to **OCR** it. The "Fresh KDS" model slot and impact-printer models are the most
-likely to get text instead (see S1); otherwise we to get items and modifiers. OCR of
+likely to get text instead (see S1); otherwise we would OCR the image to get items and modifiers. OCR of
 machine-rendered, fixed-font text is very accurate, but it's a new failure surface (layout changes in
 Square updates, long modifier lists, special characters). This must be proven in the **M0 spike** before we commit.
+
+✔ **Owner expectation (D-019):** Moon KDS registers as the **"Fresh KDS" printer model**, which Fresh already uses today, and that path is expected to carry **text, not a raster image**. So OCR is a **contingency only**: it is not built for the MVP unless S1 shows raster. Images that Moon KDS prints (labels, tickets) are rendered by Moon KDS itself and sent to the Star (§4.9.2), so no printing depends on Square's images.
 
 ⚠ **Conflicting evidence about offline:** Fresh says printer mode works without internet. Some Square
 community and accessory pages say network printers **can't be used in Square's Offline Mode**, and a
@@ -145,10 +147,10 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 | FR-ORD-06 | Scheduled or future orders (Square Online pickup times) appear at a configurable lead time before they're due | P1 | ✔ | Draft |
 | FR-ORD-07 | Manual "offline order" entry on any tablet when Square is unreachable (see §6.1). **Deferred:** paper is the v1 fallback (D-013) | P2 | ✘ | Deferred |
 | FR-ORD-08 | Orders taken on the Terminal in Square's offline mode are ingested once Square uploads them, flagged "late" and not double-counted | P0 | ? | Draft |
-| FR-ORD-09 | **Primary ingest = LAN printer path:** a tablet appears to the Terminal as a network kitchen printer and turns each ticket into a structured order (parse text, or OCR if raster) | P0 | ✔ | Spike (M0) |
+| FR-ORD-09 | **Primary ingest = LAN printer path:** a tablet appears to the Terminal as a network kitchen printer and turns each ticket into a structured order by parsing its text (expected via the "Fresh KDS" model, D-019; OCR only if S1 shows raster) | P0 | ✔ | Spike (M0) |
 | FR-ORD-10 | **Printer path redundancy:** two or more tablets can be ingest printers at once, with duplicate tickets merged into one order | P0 | ✘ | Draft |
-| FR-ORD-11 | **Reconciliation:** when the API path is available, each printer-path ticket is matched to its Square order (by ticket/order number and time). The API data replaces any OCR guesses, and missing tickets are back-filled | P0 | ✘ | Draft |
-| FR-ORD-12 | **Parse confidence:** low-confidence parses are shown as is, with a "check ticket" marker, never silently dropped. The raw ticket image is kept so staff can view it | P0 | ✘ | Draft |
+| FR-ORD-11 | **Reconciliation:** when the API path is available, each printer-path ticket is matched to its Square order (by ticket/order number and time). The API data replaces any parse guesses, and missing tickets are back-filled | P0 | ✘ | Draft |
+| FR-ORD-12 | **Parse confidence:** low-confidence parses are shown as is, with a "check ticket" marker, never silently dropped. The raw ticket is kept so staff can view it | P0 | ✘ | Draft |
 | FR-ORD-13 | The ingest tablet keeps its printer listener running in a foreground service, so it isn't lost when the screen sleeps or the app is in the background (Fresh's weak spot) | P0 | ✘ | Draft |
 
 ### 4.2 Routing & stations (RTE)
@@ -326,7 +328,7 @@ Square POS on the Terminal is a closed app. Orders leave it in only two ways:
 
 | Path | Transport | Works without internet? | Data | Recoverable? |
 |---|---|---|---|---|
-| **P1: Printer path** (primary) | Terminal → LAN → ingest tablet(s) emulating a network kitchen printer | **Likely**, per Fresh; ⚠ conflicting reports, so verify in M0 | Ticket as text or **bitmap** (needs OCR) | No, so we add redundant ingest tablets plus P2 reconciliation |
+| **P1: Printer path** (primary) | Terminal → LAN → ingest tablet(s) emulating a network kitchen printer | **Likely**, per Fresh; ⚠ conflicting reports, so verify in M0 | Ticket as **text** (expected via the "Fresh KDS" model, D-019); bitmap plus OCR only as a contingency | No, so we add redundant ingest tablets plus P2 reconciliation |
 | **P2: API path** (backup and source of truth) | Square cloud → webhooks to Moon Cloud, **and** the on-site Orders API poll | No | Fully structured | Yes, by polling since the last cursor |
 
 How they work together:
@@ -351,7 +353,7 @@ It covers far more outages than any software fallback and helps Square's own pay
 |---|---|---|---|---|
 | F1 | Internet down | API path and cloud unreachable | Printer path keeps ingesting over the LAN; LAN sync continues; stats buffered; banner "Internet offline — printer path only"; fallback per Q-OFF-1 | NFR-REL-02 |
 | F1b | Ingest tablet asleep, crashed or off Wi-Fi | Printer path partly or fully lost | Two or more ingest tablets (FR-ORD-10); foreground service (FR-ORD-13); API back-fill; **alert on every screen if no ingest printer is healthy** | FR-ORD-10 |
-| F1c | OCR/parse error | Wrong or missing item on screen | Confidence marker plus raw image (FR-ORD-12); API reconciliation overwrites it within seconds | FR-ORD-11/12 |
+| F1c | Parse error | Wrong or missing item on screen | Confidence marker plus raw image (FR-ORD-12); API reconciliation overwrites it within seconds | FR-ORD-11/12 |
 | F1d | Square update changes ticket layout | Parser breaks | Parser is template-driven and versioned; golden-ticket regression tests; API path keeps orders correct | FR-ORD-11 |
 | F1e | Ingest tablet's IP changes | Terminal can't reach the printer | DHCP reservation + Device MAC (setup checklist); health check shows "last ticket received" | FR-ADM-06 |
 | F2 | Our cloud down (internet OK) | If the cloud is the only ingest path, no new orders | **Two ingest paths**: cloud webhook receiver **and** on-site hub polling the Square API directly (see §7.3) | NFR-REL-05 |
@@ -397,7 +399,7 @@ It covers far more outages than any software fallback and helps Square's own pay
   │                         │ Ingest tablet 1│   │ Ingest tablet 2│        │
   │                         │ (Expo)         │   │ (Barback)      │        │
   │                         │ printer emu +  │   │ printer emu +  │        │
-  │                         │ parser/OCR     │   │ parser/OCR     │        │
+  │                         │ ticket parser  │   │ ticket parser  │        │
   │                         └───────┬────────┘   └───────┬────────┘        │
   │                                 │  OrderReceived     │                 │
   │                                 ▼  events (deduped)  ▼                 │
@@ -448,8 +450,8 @@ How the master fits the peer-to-peer design (§7.2): the master is the **only wr
   on UDP 22222, or Epson TM-m30-class), or rely on Square's "Advanced Printer Setup" by IP and skip discovery.
 - **Job intake:** TCP 9100 (raw/StarPRNT/ESC-POS), plus whatever status channel the model needs (Star uses TCP 9101 status).
   The ack must look like a real printer's, or Square will show "printer error".
-- **Decode:** text ESC/POS → parse directly; raster → render to bitmap → **on-device OCR**
-  (ML Kit Text Recognition, offline) → template parser (header, ticket #, name, order type, items, indented modifiers, notes).
+- **Decode:** text → parse directly with the template parser. *Contingency only, if S1 shows raster (D-019):* render to bitmap → **on-device OCR**
+  (ML Kit Text Recognition, offline) → the same template parser (header, ticket #, name, order type, items, indented modifiers, notes).
 - **Dedupe key:** Square ticket/order number + time window + content hash (FR-ORD-10).
 - **Reconcile with P2:** match on the ticket number shown on the Square order (`ticket_name`/display number) plus time.
   Each field is tagged by source; API data wins.
@@ -550,7 +552,7 @@ How Moonbase talks to Moon Cloud:
 1. **Raw networking:** a TCP 9100 server and UDP discovery responder for printer emulation (FR-ORD-09); LAN WebSocket server and client; mDNS.
 2. **Always on in the background:** a foreground service that keeps the printer listener and sync engine alive when the screen sleeps (FR-ORD-13), plus boot start and kiosk / Device Owner (FR-ADM-04).
 3. **Hardware input:** keyboard **and gamepad** key events, long-press, and focus handling (FR-INP-*). *Parked (D-016), but Kotlin keeps the option open.*
-4. **On-device OCR** if tickets turn out to be raster (ML Kit, offline).
+4. **On-device OCR**, only as a contingency if tickets turn out to be raster (ML Kit, offline; D-019).
 5. **Rendering:** smooth with 50+ tickets and many styled pills (FMT) on a cheap tablet.
 6. **A deterministic, heavily tested core:** event log, HLC, reducers, sync protocol, ticket parser and formatting rules engine. Ideally shared with the cloud.
 7. Maintainable by a small team for years, with good tooling and AI-assist support.
@@ -599,7 +601,7 @@ Implementation notes:
 - Foreground service keeps the printer listener and sync engine alive. `BOOT_COMPLETED` starts the app, and lock-task (kiosk) mode is set up through Android Device Owner provisioning.
 - Module layout (proposed):
   `core-model` (events, reducers, HLC) · `core-sync` · `core-format` (rules engine) · `core-ticket` (printer-stream parser) ·
-  `android-ingest` (printer emulation, OCR, Square poll) · `data` (SQLDelight) · `ui-kds` · `ui-admin` · `app` · `cloud-server`.
+  `android-ingest` (printer emulation, ticket parser, Square poll) · `data` (SQLDelight) · `ui-kds` · `ui-admin` · `app` · `cloud-server`.
 
 ✔ **Q-TECH-1 resolved (D-008):** Kotlin native + a shared Kotlin core. The owner has no language preference.
 
@@ -650,7 +652,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
    - (d) **The "Fresh KDS" printer entry:** what does Square send to it, and how does it find the device (mDNS/Bonjour, UDP broadcast, IP)? Is there any handshake or status exchange?
    - **Every printer model the Terminal offers** gets a captured, documented sample ticket in `docs/protocols/` for posterity, whatever we end up using.
 2. **S2, offline printing:** unplug the router's WAN, take orders on the Terminal in Offline Mode. Does it still print to LAN printers?
-3. **S3, OCR accuracy** (if raster): 200+ real tickets incl. long modifier lists; target ≥ 99.5% exact line accuracy after the template parser.
+3. **S3, OCR accuracy** (contingency, only if S1 shows raster; D-019): 200+ real tickets incl. long modifier lists; target ≥ 99.5% exact line accuracy after the template parser.
 4. **S4, API timing:** webhook and poll latency vs the printer path; confirm a field that reliably links a printed ticket to its Square order.
 5. **S5, multi-printer behaviour:** Terminal with 2 ingest printers. Are both printed in parallel? Is there a retry if one is down? Error pop-ups on the Terminal?
 6. **S6, button reliability (parked, D-016; not run for the MVP):** at the real bar location during service hours, compare wired USB, a BT keypad and an ESP32 Wi-Fi prototype. Run 1,000 presses each, including presses after 5/30/120 min idle, a microwave or blender running, and a router reboot. Measure missed and duplicate presses, latency, and reconnect time against FR-INP-16.
@@ -660,7 +662,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | M | Scope | Exit criteria |
 |---|---|---|
 | M1 | `core-model` + `core-sync`: event log, HLC, reducers, LAN sync between emulators | Property tests: random event orders converge |
-| M2 | Single-station KDS UI fed by the **printer path** (ingest + parse/OCR), plus the API poll for reconciliation | Orders on screen < 2 s; bump/recall; reconciliation fixes injected parse errors |
+| M2 | Single-station KDS UI fed by the **printer path** (ingest + parse), plus the API poll for reconciliation | Orders on screen < 2 s; bump/recall; reconciliation fixes injected parse errors |
 | M3 | Multi-station routing, expo, multi-tablet LAN sync, failover, **formatting rules editor (FMT P0)** | Chaos test: kill/rejoin tablets, Wi-Fi off/on; a full rush shift run |
 | M4 | Cloud: `cloud-server` container on Moonbase staging then production, `kds` schema on Aurora, webhook ingest, relay, stats upload, first KDS pages in Moonbase | Offline buffer replays with no loss: after a simulated multi-day cloud outage, the cloud's order history matches the tablets' and Square's exactly (NFR-REL-07) |
 | M5 | Pilot in the shop, with Fresh KDS still running unbumped in the background as a backup (D-012); fix what the bar finds | 2 weeks with no lost tickets (cross-check against Fresh's ticket list) |
@@ -793,6 +795,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 2026-12-27 | D-016 | **Physical buttons are out of scope for the MVP and parked as a future consideration** (§11.1), with no commitment to build them later. This parks the INP part of D-007 and all of D-010; touch is the only input | Owner decision (Ming) |
 | 2026-12-27 | D-017 | **Moon Cloud runs on the existing Moonbase AWS stack** (Q-CLOUD-1): a separate Ktor Docker container in the Moonbase Compose deploy on the staging and production EC2 instances, with its own `kds` schema and database user on the Aurora Postgres. **All web UI (dashboard, remote config, monitoring) is built in the Moonbase app** (Python + React/TypeScript) | Owner direction (Ming): reuse existing infrastructure |
 | 2026-12-27 | D-018 | **Moon KDS has its own Square application and token**, separate from Moonbase's Square access, authorized by OAuth with read-only scopes (`ORDERS_READ`, `ITEMS_READ`, `MERCHANT_PROFILE_READ`, and `PAYMENTS_READ` if needed) (Q-CLOUD-4) | Owner direction (Ming): decouple the two, with permissions managed separately |
+| 2026-12-27 | D-019 | **The printer path is expected to deliver text, not images.** Moon KDS registers with Square as the "Fresh KDS" printer model, as Fresh does today. OCR becomes a contingency, built only if S1 shows raster. Moon KDS renders its own images for anything it prints. The Square API stays as the backup order path, the outage back-fill and the catalog source | Owner input (Ming) |
 
 ---
 
@@ -819,3 +822,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.18 | 2026-12-27 | Resolved Q-CLOUD-2: staging uses the Postgres container on the staging EC2 instance (no staging Aurora), deployed by hand; staging KDS data is disposable |
 | 0.19 | 2026-12-27 | Resolved Q-CLOUD-3: public HTTPS via Cloudflare DNS (staging) and Moonbase's domain (production) to the existing Nginx on each EC2 instance, which routes `/kds/` to the `cloud-server` container. Added the routes and the Nginx settings for WebSockets and webhook signatures |
 | 0.20 | 2026-12-27 | Resolved Q-CLOUD-4 (D-018): Moon KDS gets its own Square app and an OAuth token with read-only scopes, separate from Moonbase's Square access. Added §7.4.5; monitoring is now §7.4.6. Updated FR-ADM-05 |
+| 0.21 | 2026-12-27 | D-019: printer path expected to carry text via the "Fresh KDS" model, so OCR is a contingency only (FR-ORD-09/11/12, F1c, §7.1, §7.3, S3, M2, module list). Fixed a broken sentence in §2 |
