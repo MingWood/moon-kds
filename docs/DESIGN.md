@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.23 |
+| **Status** | DRAFT, revision 0.24 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -345,7 +345,7 @@ How they work together:
 - **(c) Our own POS front-end** (Mobile Payments SDK with a Square Reader). Big scope.
 - ✔ **Decided (D-013): (a) paper.** Staff work from Terminal receipts if both paths are down. Revisit (b) only if M0 shows this happens often.
 
-❓ **Q-OFF-2:** Are you open to an extra cellular backup for the router (an LTE failover modem, about $10–20/mo)?
+✔ **Q-OFF-2 resolved (D-022): cellular backup already exists.** The shop's Comcast Business modem has its own cellular backup, already connected to the UniFi Dream gateway, so a cable outage fails over to cellular with nothing new to buy. Moon KDS needs nothing special for this: it only makes outbound connections, so a changed public IP on failover doesn't matter. F1 (internet fully down) now needs both the cable line and cellular to fail. ~~Are you open to an extra cellular backup for the router (an LTE failover modem, about $10–20/mo)?~~
 It covers far more outages than any software fallback and helps Square's own payments too.
 
 ### 6.2 Failure-mode table
@@ -631,8 +631,8 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | Tablets | Samsung Galaxy Tab A9+ / Lenovo Tab M11 class, Android 13+, 11" | Already own any? |
 | Mounts | VESA or under-cabinet arms, splash-resistant cases | |
 | Power | Always-on chargers; battery-protection mode (charge to 85%) where the device supports it | |
-| Network | Dedicated SSID or VLAN for KDS with client-to-client traffic allowed; ideally a UPS on the router | |
-| Optional | Raspberry Pi 5 / mini-PC as an always-on peer and ingestor (Q-ARCH-2) | |
+| Network | **Existing:** Comcast Business modem with built-in cellular backup, into a UniFi Dream gateway (D-022). KDS tablets on one SSID/VLAN with client device isolation **off** and multicast (mDNS) allowed on that network; ideally a UPS on the modem and gateway | Confirm UniFi SSID settings in M0 |
+| ~~Optional~~ | ~~Raspberry Pi 5 / mini-PC as an always-on peer and ingestor~~: not needed (D-021) | — |
 | Label printer | Star Micronics Wi-Fi label printer, model unknown. Prefer Ethernet if it has a port; fixed IP; Wi-Fi power saving off (§4.9.3) | Which model? Ethernet port? Liner-free stock? |
 | Buttons | **Parked (D-016)**, not in the MVP. Options and trade-offs are kept in §11.1 | — |
 
@@ -755,7 +755,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | ~~Q-ING-3~~ | ✔ Resolved: Fresh KDS keeps running in the background as a backup, with no staff bumping it; staff bump only Moon KDS (D-012) | — |
 | Q-LEGAL-1 | Square ToS check on printer emulation, **especially if production relies on the "Fresh KDS" entry** (it carries a third party's name in the Square UI). Decide after S1 shows which formats are viable | Pilot |
 | Q-PART-1 | Ask Square Developer Relations whether a KDS can join the same partner printer/KDS integration Fresh uses (the legitimate route to a structured LAN feed) | M0, in parallel |
-| Q-OFF-2 | Cellular failover for the router? | F1 |
+| ~~Q-OFF-2~~ | ✔ Resolved: already in place, Comcast Business cellular backup into the UniFi gateway (D-022) | — |
 | ~~Q-ARCH-1~~ | ✔ Resolved: peer-to-peer, no hub (D-020) | — |
 | ~~Q-ARCH-2~~ | ✔ Resolved: read-only token on the Expo and Barback tablets, no on-site box (D-021) | — |
 | ~~Q-CLOUD-1~~ | ✔ Resolved: Ktor container on the Moonbase AWS stack, Aurora `kds` schema, UI in Moonbase (D-017) | — |
@@ -798,6 +798,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 2026-12-27 | D-019 | **The printer path is expected to deliver text, not images.** Moon KDS registers with Square as the "Fresh KDS" printer model, as Fresh does today. OCR becomes a contingency, built only if S1 shows raster. Moon KDS renders its own images for anything it prints. The Square API stays as the backup order path, the outage back-fill and the catalog source | Owner input (Ming) |
 | 2026-12-27 | D-020 | **Peer-to-peer replication with no hub tablet** (Q-ARCH-1). Every tablet holds the full log; losing any one tablet never stops ordering or sync | Owner (Ming): robustness is the number one non-functional requirement |
 | 2026-12-27 | D-021 | **The read-only Square token lives on the Expo and Barback tablets** (Keystore-encrypted), with the refresh token in the cloud; no dedicated on-site box (Q-ARCH-2) | Owner approval (Ming); token is read-only (D-018), and an extra box would be another point of failure |
+| 2026-12-27 | D-022 | **Internet backup already exists:** the Comcast Business modem's cellular backup feeds the UniFi Dream gateway; no extra LTE modem (Q-OFF-2) | Owner input (Ming) |
 
 ---
 
@@ -827,3 +828,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.21 | 2026-12-27 | D-019: printer path expected to carry text via the "Fresh KDS" model, so OCR is a contingency only (FR-ORD-09/11/12, F1c, §7.1, §7.3, S3, M2, module list). Fixed a broken sentence in §2 |
 | 0.22 | 2026-12-27 | Resolved Q-ARCH-1 (D-020): peer-to-peer, no hub. Updated §7.2, F2 and F6 |
 | 0.23 | 2026-12-27 | Resolved Q-ARCH-2 (D-021): read-only Square token on the two ingest tablets, refresh token in the cloud, no on-site box. Updated §7.3.3 and NFR-SEC-02 |
+| 0.24 | 2026-12-27 | Resolved Q-OFF-2 (D-022): existing Comcast Business cellular backup into a UniFi Dream gateway. Updated the §8 network row (UniFi SSID settings to confirm in M0) and removed the optional on-site box |
