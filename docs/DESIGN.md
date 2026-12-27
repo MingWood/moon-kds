@@ -640,7 +640,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 
 | Item | Proposal | ❓ |
 |---|---|---|
-| Tablets | **In use today (8):** URAO 10.1" tablet, **Android 16**, octa-core, 128 GB storage, **1280×800 IPS**. RAM was given as "36 GB", which is likely a mishearing; confirm the physical RAM (budget tablets often list physical plus virtual RAM). This is the design and test target; replacements should be the same model or better. Watch-outs for a budget brand, checked in S9: aggressive background-app killing, Wi-Fi drop-outs, whether Google Play services are present, hardware-backed Keystore, and charge limiting | ✔ known (Q-HW); RAM to confirm |
+| Tablets | **In use today:** mostly URAO 10.1" tablets, plus **one or two Samsung Galaxy Tab S6 Lite 10.4"** (Android version and screen resolution to confirm). Confirm the exact count of each. **URAO:** **Android 16**, octa-core, 128 GB storage, **1280×800 IPS**. RAM was given as "36 GB", which is likely a mishearing; confirm the physical RAM (budget tablets often list physical plus virtual RAM). **Both models are design and test targets**: layouts must work on both screens, and S9 runs on both. Replacements should be one of these or better. Proposal: once S9 shows which model is more reliable, use that model for the two critical ingest tablets (Expo, Barback). The Samsung has a built-in battery protection limit, which is one point in its favour. Watch-outs for a budget brand, checked in S9: aggressive background-app killing, Wi-Fi drop-outs, whether Google Play services are present, hardware-backed Keystore, and charge limiting | ✔ known (Q-HW); RAM to confirm |
 | Mounts | VESA or under-cabinet arms, splash-resistant cases | |
 | Power | Always-on chargers; battery-protection mode (charge to 85%) where the device supports it. If the URAO has no charge limit, use a smart plug or timer to cycle charging, since a battery held at 100% all day can swell | Check in S9 |
 | Network | **Existing:** Comcast Business modem with built-in cellular backup, into a UniFi Dream gateway (D-022). KDS tablets on one SSID/VLAN with client device isolation **off** and multicast (mDNS) allowed on that network; ideally a UPS on the modem and gateway | Confirm UniFi SSID settings in M0 |
@@ -670,7 +670,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 6. **S6, button reliability (parked, D-016; not run for the MVP):** at the real bar location during service hours, compare wired USB, a BT keypad and an ESP32 Wi-Fi prototype. Run 1,000 presses each, including presses after 5/30/120 min idle, a microwave or blender running, and a router reboot. Measure missed and duplicate presses, latency, and reconnect time against FR-INP-16.
 7. **S7, Send & Stay:** confirm whether Send & Stay works on the Terminal and whether it needs Square Plus/Premium. Check that Fresh KDS (and the printer path) receives the fired ticket, items added after Stay, and voids.
 8. **S8, label printer:** identify the Star model. Run a continuous ping during a rush, then repeat with Wi-Fi power saving off and with Ethernet if available. Print a compact variable-length label from a tablet via StarXpand and confirm the cut. Confirm whether the Star accepts a second connection while Square is also printing to it.
-9. **S9, shop tablet check (URAO 10.1", Android 16):** run the app's foreground service with the printer listener (TCP 9100) and sync for a full 12 h day, screen on and plugged in, and confirm Android never kills it. Check mDNS discovery, Wi-Fi stability and reconnect, Keystore (hardware-backed or not), whether Google Play services are present, charge limiting, and rendering speed with 50+ tickets (NFR-PERF-01).
+9. **S9, shop tablet check (URAO 10.1" Android 16, and Samsung Galaxy Tab S6 Lite 10.4"):** on each model, run the app's foreground service with the printer listener (TCP 9100) and sync for a full 12 h day, screen on and plugged in, and confirm Android never kills it. Check mDNS discovery, Wi-Fi stability and reconnect, Keystore (hardware-backed or not), whether Google Play services are present, charge limiting, and rendering speed with 50+ tickets (NFR-PERF-01).
 
 | M | Scope | Exit criteria |
 |---|---|---|
@@ -792,7 +792,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | ~~Q-INP-3~~ | Parked with physical input (D-016) | — |
 | ~~Q-LBL-1~~ | ✔ Resolved: Moon KDS takes over label printing; Square stops printing to the Star (D-014) | — |
 | ~~Q-CUS~~ | ✔ Resolved: both parked as phase two candidates (D-024, §11.2) | — |
-| ~~Q-HW~~ | ✔ Resolved: 8 × URAO 10.1" Android 16, 1280×800, 128 GB (RAM to confirm). Bump bars parked (D-016). Checks in S9 | — |
+| ~~Q-HW~~ | ✔ Resolved: mostly URAO 10.1" Android 16, 1280×800, 128 GB (RAM to confirm), plus one or two Samsung Galaxy Tab S6 Lite 10.4" (counts and Android version to confirm). Bump bars parked (D-016). Checks in S9 | — |
 
 ---
 
@@ -860,5 +860,5 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.28 | 2026-12-27 | Q-BENCH-1 pain points with Fresh: added FR-UI-17 (dense layout), FR-UI-18 (off-screen counter), FR-UI-19 (missing-item diagnostics), FR-UI-20 (choose fields and text size), FR-UI-21 (forgiving taps) and FR-RTE-13 (fix routing mid-service without the Terminal) |
 | 0.29 | 2026-12-27 | Owner confirmed two details: mixed-category tickets take the shortest threshold (FR-UI-02), and, for Expo, clearing a ticket is always an explicit action, never automatic on the last check-off (FR-UI-16) |
 | 0.30 | 2026-12-27 | Resolved Q-CUS (D-024): customer status board and ready texts moved to a new §11.2 Phase two candidates. Updated §4.5, §7.4.1 and M6 |
-| 0.31 | 2026-12-27 | Resolved Q-HW: the shop's tablets are 8 × URAO 10.1" Android 16, 1280×800 (RAM to confirm). Added spike S9 for the tablet, a charging note, and set the layout and performance targets to this tablet |
+| 0.31 | 2026-12-27 | Resolved Q-HW: the shop's tablets are mostly URAO 10.1" Android 16, 1280×800 (RAM to confirm). Added spike S9 for the tablet, a charging note, and set the layout and performance targets to this tablet. Added the one or two Samsung Galaxy Tab S6 Lite 10.4" tablets as a second target model |
 | 0.32 | 2026-12-27 | All open questions resolved or deferred: closed Q-A-01..06 and marked Q-OFF-1 as decided. Only Q-LEGAL-1 and Q-PART-1 remain, deferred (D-023); the rest are M0 spike checks |
