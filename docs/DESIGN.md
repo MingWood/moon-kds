@@ -17,7 +17,7 @@
 
 Build a kitchen display system (KDS) from scratch for a coffee shop that takes orders on a
 **Square Terminal**. Orders go to **several Android tablets**, each showing a different slice of the
-work (Espresso, Slow Bar, Food, Barback, Expo). An action on one tablet, such as bumping
+work (Espresso, Slow Bar, Slow Bar Barback, Food, Barback, Expo). An action on one tablet, such as bumping
 an order, must show up on every other tablet straight away.
 
 A **cloud component** records statistics (ticket times, throughput, item mix), holds configuration
@@ -126,7 +126,7 @@ and which annoy you?
 | A-05 | **One register (the Terminal), no online orders.** Every order is in person on the Terminal | ✔ confirmed (2026-12-26) |
 | A-08 | Today, kitchen tickets and labels fire **only after the customer pays and tips**, which adds delay before the bar sees an order (see §4.9.1) | ✔ confirmed (2026-12-26) |
 | A-09 | Drink labels print on a **Star Micronics Wi-Fi label printer** (model unknown) that sometimes takes **5–10 s** to print. Fresh KDS tablets on Square printer profiles get tickets more reliably | ✔ reported (2026-12-26); model ❓ |
-| A-06 | **Stations: Espresso, Slow Bar, Food, Barback, Expo** (five). Expo and Barback are the ingest tablets (D-015). **Naming:** use exactly these names: "Barback" (one word, capital B, never "bar back"), "Slow Bar" | ✔ confirmed (2026-12-27) |
+| A-06 | **Stations: Espresso, Slow Bar, Slow Bar Barback, Food, Barback, Expo** (six). Expo and Barback are the ingest tablets (D-015). **Naming:** use exactly these names: "Barback" (one word, capital B, never "bar back"), "Slow Bar", "Slow Bar Barback". "Barback" on its own always means the ingest tablet, never Slow Bar Barback | ✔ confirmed (2026-12-27) |
 | A-07 | Staff are not technical, so setup and recovery must be guided and run from the tablets | ✔ assumed |
 
 ---
@@ -831,4 +831,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.23 | 2026-12-27 | Resolved Q-ARCH-2 (D-021): read-only Square token on the two ingest tablets, refresh token in the cloud, no on-site box. Updated §7.3.3 and NFR-SEC-02 |
 | 0.24 | 2026-12-27 | Resolved Q-OFF-2 (D-022): existing Comcast Business cellular backup into a UniFi Dream gateway. Updated the §8 network row (UniFi SSID settings to confirm in M0) and removed the optional on-site box |
 | 0.25 | 2026-12-27 | Deferred Q-LEGAL-1 and Q-PART-1 to a later phase (D-023) |
-| 0.26 | 2026-12-27 | Confirmed A-04 (peak volume guess is fine for now) and A-06: the stations are Espresso, Slow Bar, Food, Barback and Expo. Updated §1 |
+| 0.26 | 2026-12-27 | Confirmed A-04 (peak volume guess is fine for now) and A-06: the stations are Espresso, Slow Bar, Slow Bar Barback, Food, Barback and Expo. Updated §1 |
