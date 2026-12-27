@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.18 |
+| **Status** | DRAFT, revision 0.19 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -484,7 +484,13 @@ The shop never depends on it: tablets treat it as one more peer, and NFR-REL-07 
 - **Service:** a Kotlin/Ktor server (`cloud-server`), built as **its own Docker image** and added as a **separate container** to the Docker Compose deploy on the Moonbase EC2 instances: one on **staging**, one on **production**. It restarts and deploys independently of Moonbase.
 - **Why Ktor and not the Moonbase Python backend:** the server reuses the pure-Kotlin core (events, HLC, fold, ticket parser, reconciliation) unchanged, so the cloud computes exactly what the tablets compute (§7.5.4).
 - **Isolation on a shared box:** Compose memory and CPU limits on the container and a capped JVM heap, so a KDS problem can't starve Moonbase. A health check and `restart: unless-stopped`.
-- **Network:** a public HTTPS route is needed for Square's webhooks and the tablets' relay WebSocket (WSS :443), e.g. under a `/kds` path or a `kds.` subdomain on the existing reverse proxy or load balancer (❓ **Q-CLOUD-3**). The internal API is reachable only from Moonbase over the Compose network.
+- **Network (Q-CLOUD-3):** public HTTPS reaches each instance through its DNS, then the **Nginx** already running on that EC2 instance. Nginx splits out the KDS requests and proxies them to the `cloud-server` container over the Compose network:
+  - **Staging:** a Cloudflare DNS name points at the staging EC2 instance.
+  - **Production:** the domain bought for Moonbase points at the production EC2 instance.
+  - **Routing:** a `/kds/` path prefix on the existing host names (recommended), so no new DNS records or certificates are needed. A `kds.` subdomain is the alternative if the path gets in Moonbase's way.
+  - **Under `/kds/`:** `/kds/square/webhook` for Square (sandbox on staging, production on production), `/kds/relay` for the tablets' WebSocket, and `/kds/health` for uptime checks. The internal API is **not** exposed through Nginx; Moonbase reaches it only on the Compose network.
+  - **Nginx settings for the relay:** pass the WebSocket `Upgrade` and `Connection` headers, and raise `proxy_read_timeout` well above the 1 s heartbeat (e.g. 1 h). If Cloudflare proxies staging traffic, its idle timeout is not a problem, because the heartbeat keeps the connection busy.
+  - **Webhook signatures:** Square signs each webhook with the exact public URL, so Nginx must keep the host and path unchanged (`proxy_set_header Host`, `X-Forwarded-Proto`) for the HMAC check to pass.
 - **Coupling trade-off:** a bad Moonbase deploy, an EC2 restart or a busy Aurora cluster takes Moon Cloud down too. This is accepted because the shop runs without the cloud and loses no history (NFR-REL-05, NFR-REL-07). Moonbase deploys should leave the KDS container running where possible.
 - **Region:** whatever Moonbase uses. Relay latency matters little since the relay is only a fallback.
 
@@ -738,7 +744,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | Q-ARCH-2 | Square token on a tablet vs dedicated on-site box | M2, NFR-SEC-02 |
 | ~~Q-CLOUD-1~~ | ✔ Resolved: Ktor container on the Moonbase AWS stack, Aurora `kds` schema, UI in Moonbase (D-017) | — |
 | ~~Q-CLOUD-2~~ | ✔ Resolved: no staging Aurora. Staging uses the Postgres container on the staging EC2 instance, with a `kds` schema, deployed by hand like the rest of staging | — |
-| Q-CLOUD-3 | How does public HTTPS reach the EC2 containers today (reverse proxy, ALB, domain)? Moon Cloud needs a webhook route and WSS for the relay | M4 |
+| ~~Q-CLOUD-3~~ | ✔ Resolved: Cloudflare DNS for staging and Moonbase's own domain for production, each pointing at its EC2 instance; the existing Nginx routes `/kds/` to the `cloud-server` container | — |
 | Q-CLOUD-4 | Does Moonbase already hold a Square connection? If so, should Moon Cloud reuse it or get its own OAuth app and token? | M4 |
 | ~~Q-TECH-1~~ | ✔ Resolved: Kotlin (D-008) | — |
 | ~~Q-FMT-1~~ | ✔ Resolved: milk and espresso types on day one (D-009). Still to do: confirm the exact modifier lists and colours from the Square catalog | M3 |
@@ -796,3 +802,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.16 | 2026-12-27 | NFR-REL-07: minimum offline storage set to 7 days (owner input: cloud outages expected to last hours, half a day at most) |
 | 0.17 | 2026-12-27 | Resolved Q-CLOUD-1 (D-017): Moon Cloud as its own container on the Moonbase EC2 instances, `kds` schema on Aurora, all web UI in Moonbase. Rewrote §7.4 (hosting, storage and tables, backups, the Moonbase read/write split, monitoring). Updated NFR-COST-01, FR-STA-03, §7.5.4, the §7.1 diagram and M4. Added Q-CLOUD-2..4 |
 | 0.18 | 2026-12-27 | Resolved Q-CLOUD-2: staging uses the Postgres container on the staging EC2 instance (no staging Aurora), deployed by hand; staging KDS data is disposable |
+| 0.19 | 2026-12-27 | Resolved Q-CLOUD-3: public HTTPS via Cloudflare DNS (staging) and Moonbase's domain (production) to the existing Nginx on each EC2 instance, which routes `/kds/` to the `cloud-server` container. Added the routes and the Nginx settings for WebSockets and webhook signatures |
