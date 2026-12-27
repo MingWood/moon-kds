@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.13 |
+| **Status** | DRAFT, revision 0.14 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -124,7 +124,7 @@ and which annoy you?
 | A-05 | **One register (the Terminal), no online orders.** Every order is in person on the Terminal | ✔ confirmed (2026-12-26) |
 | A-08 | Today, kitchen tickets and labels fire **only after the customer pays and tips**, which adds delay before the bar sees an order (see §4.9.1) | ✔ confirmed (2026-12-26) |
 | A-09 | Drink labels print on a **Star Micronics Wi-Fi label printer** (model unknown) that sometimes takes **5–10 s** to print. Fresh KDS tablets on Square printer profiles get tickets more reliably | ✔ reported (2026-12-26); model ❓ |
-| A-06 | Stations: Espresso/Hot bar, Cold bar, Food/Pastry, **Barback**, Expo/Handoff. Expo and Barback are the ingest tablets (D-015) | ❓ (full list) |
+| A-06 | Stations: Espresso/Hot bar, Cold bar, Food/Pastry, **Barback**, Expo/Handoff. Expo and Barback are the ingest tablets (D-015). **Naming:** always "Barback" (one word, capital B), never "bar back" or "Hot bar" for this tablet | ❓ (full list) |
 | A-07 | Staff are not technical, so setup and recovery must be guided and run from the tablets | ✔ assumed |
 
 ---
@@ -739,3 +739,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.11 | 2026-12-27 | Resolved Q-ING-2 (D-015): Expo and Barback are the two ingest tablets. Updated A-06 and the §7.1 diagram labels |
 | 0.12 | 2026-12-27 | Q-ING-2 follow-up: Expo and Barback confirmed on different power outlets (D-015) |
 | 0.13 | 2026-12-27 | Physical buttons parked (D-016): moved the INP requirements and button trade-off from §4.9 to a new §11 Future considerations; FR-UI-12, S6, Q-INP-2/3, the button hardware row and the input module are parked, and buttons are removed from M3. §4.10 is renumbered §4.9; later sections shift by one |
+| 0.14 | 2026-12-27 | Naming convention: "Barback" is the one name for the second ingest tablet (A-06) |
