@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.15 |
+| **Status** | DRAFT, revision 0.16 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -307,7 +307,7 @@ Ming's note: the Moon KDS tablets will probably send that periodic ping themselv
 | NFR-REL-04 | App crash or reboot: back to the same screen and state in under 10 s | Required |
 | NFR-REL-05 | Cloud outage: same behaviour as an internet outage; the shop never depends on our cloud being up | Required |
 | NFR-REL-06 | Clock skew between tablets must not corrupt ordering or stats (use a hybrid logical clock) | Required |
-| NFR-REL-07 | **No order history lost across a cloud or internet outage.** When the cloud comes back, it ends up with the complete history of the outage: every order, item and lifecycle event, with its original timestamps. Specifically: **(a)** every tablet keeps every event locally and deletes none until the cloud has acknowledged it, so any one surviving tablet is enough to restore the history; **(b)** on reconnect, upload resumes from the cloud's version vector, is idempotent on `event_id`, and is retried until acknowledged; **(c)** the cloud also pulls Square's orders for the outage window, so orders that never reached a tablet still appear in the history (marked as Square-only); **(d)** local storage holds at least **30 days** of events with the cloud unreachable, and the app warns staff and the owner well before that fills; **(e)** removing customer names and phone numbers (NFR-SEC-03) clears only those fields and never deletes the order record; **(f)** the dashboard shows "history complete up to *time*" and marks any gap still being filled | Required |
+| NFR-REL-07 | **No order history lost across a cloud or internet outage.** When the cloud comes back, it ends up with the complete history of the outage: every order, item and lifecycle event, with its original timestamps. Specifically: **(a)** every tablet keeps every event locally and deletes none until the cloud has acknowledged it, so any one surviving tablet is enough to restore the history; **(b)** on reconnect, upload resumes from the cloud's version vector, is idempotent on `event_id`, and is retried until acknowledged; **(c)** the cloud also pulls Square's orders for the outage window, so orders that never reached a tablet still appear in the history (marked as Square-only); **(d)** local storage holds at least **7 days** of events with the cloud unreachable (expected outages last hours, half a day at most), and the app warns staff and the owner well before that fills; **(e)** removing customer names and phone numbers (NFR-SEC-03) clears only those fields and never deletes the order record; **(f)** the dashboard shows "history complete up to *time*" and marks any gap still being filled | Required |
 | NFR-PERF-01 | UI interaction latency under 100 ms; 60 fps scrolling with 50+ open tickets | Target |
 | NFR-PERF-02 | Order showing on screen within 3 s p95 while online (FR-ORD-02); sync within 500 ms p95 on LAN (FR-SYN-01) | Target |
 | NFR-SEC-01 | All LAN traffic authenticated (per-device keys issued at pairing) and encrypted (TLS or Noise) | Required |
@@ -743,3 +743,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.13 | 2026-12-27 | Physical buttons parked (D-016): moved the INP requirements and button trade-off from §4.9 to a new §11 Future considerations; FR-UI-12, S6, Q-INP-2/3, the button hardware row and the input module are parked, and buttons are removed from M3. §4.10 is renumbered §4.9; later sections shift by one |
 | 0.14 | 2026-12-27 | Naming convention: "Barback" is the one name for the second ingest tablet (A-06) |
 | 0.15 | 2026-12-27 | Added NFR-REL-07: no order history lost across a cloud or internet outage (keep every event until the cloud acks, resumable idempotent upload, Square back-fill for the outage window, 30 days of local storage, history-complete marker). Added the outage replay test and tightened the M4 exit criterion. Removed the parked bump bar from M6 |
+| 0.16 | 2026-12-27 | NFR-REL-07: minimum offline storage set to 7 days (owner input: cloud outages expected to last hours, half a day at most) |
