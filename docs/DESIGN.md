@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.30 |
+| **Status** | DRAFT, revision 0.31 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -193,7 +193,7 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 | FR-UI-14 | Dark theme by default, large touch targets (≥ 48 dp, ideally 64 dp), readable from 1.5 m | P0 | ✔ | Draft |
 | FR-UI-15 | **Pan and zoom the queue:** staff can scroll (pan) through every open order in the station's queue and pinch to zoom out to see more tickets at once or in to read one. Orders are always sorted **by the time they came in, oldest first**. A recalled order goes back to its original place in that order. **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
 | FR-UI-16 | **Item-level check-off at Expo:** Expo checks off individual items as they come out (e.g. the food when it arrives), and items bumped at a prep station show as ready on Expo. **Clearing the whole ticket is always an explicit action** (a tap on the ticket header); checking off items never clears it on its own. When every item is checked off, the ticket shows clearly that it is complete and ready to clear. Clearing it while items are still unchecked asks for confirmation (owner decision, 2026-12-27). Checked items stay visible (struck through) until the ticket clears, and any check-off can be undone. **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
-| FR-UI-17 | **Dense ticket layout:** tickets size to their content (a one-drink ticket is short), so many more fit on screen than in Fresh. Ticket width, text size and density are adjustable per station, and the default must show at least 8 typical tickets on an 11" tablet. **Fixes a Fresh pain point (Q-BENCH-1).** | P0 | ~ | Draft |
+| FR-UI-17 | **Dense ticket layout:** tickets size to their content (a one-drink ticket is short), so many more fit on screen than in Fresh. Ticket width, text size and density are adjustable per station, and the default must show at least 8 typical tickets on the shop's **10.1" 1280×800** tablets (§8). **Fixes a Fresh pain point (Q-BENCH-1).** | P0 | ~ | Draft |
 | FR-UI-18 | **Off-screen counter:** whenever tickets are off screen, a large badge on that edge shows **how many** (e.g. "+12 →") and the age of the oldest one hidden, coloured by the same yellow/red thresholds. Tapping it scrolls there. **Fixes a Fresh pain point (Q-BENCH-1).** | P0 | ✘ | Draft |
 | FR-UI-19 | **"Why isn't this here?" diagnostics:** on any tablet, staff can look up an order and see where each item was routed and why (the rule that matched), and which tablets have it. Every tablet continuously compares its copy with its peers; if it is behind or differs, it says so on screen ("missing 3 updates from Expo, catching up") instead of silently showing less. Connection problems and routing causes are named in plain words. **Fixes a Fresh pain point (Q-BENCH-1).** | P0 | ✘ | Draft |
 | FR-UI-20 | **Choose what a ticket shows:** per station, hide fields nobody uses (e.g. POS device name, ticket headers, unused order details) and set the text size, so the important lines are large. The same applies to anything Moon KDS prints (labels, FR-LBL-01). **Fixes a Fresh pain point (Q-BENCH-1).** | P0 | ~ | Draft |
@@ -640,9 +640,9 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 
 | Item | Proposal | ❓ |
 |---|---|---|
-| Tablets | Samsung Galaxy Tab A9+ / Lenovo Tab M11 class, Android 13+, 11" | Already own any? |
+| Tablets | **In use today (8):** URAO 10.1" tablet, **Android 16**, octa-core, 128 GB storage, **1280×800 IPS**. RAM was given as "36 GB", which is likely a mishearing; confirm the physical RAM (budget tablets often list physical plus virtual RAM). This is the design and test target; replacements should be the same model or better. Watch-outs for a budget brand, checked in S9: aggressive background-app killing, Wi-Fi drop-outs, whether Google Play services are present, hardware-backed Keystore, and charge limiting | ✔ known (Q-HW); RAM to confirm |
 | Mounts | VESA or under-cabinet arms, splash-resistant cases | |
-| Power | Always-on chargers; battery-protection mode (charge to 85%) where the device supports it | |
+| Power | Always-on chargers; battery-protection mode (charge to 85%) where the device supports it. If the URAO has no charge limit, use a smart plug or timer to cycle charging, since a battery held at 100% all day can swell | Check in S9 |
 | Network | **Existing:** Comcast Business modem with built-in cellular backup, into a UniFi Dream gateway (D-022). KDS tablets on one SSID/VLAN with client device isolation **off** and multicast (mDNS) allowed on that network; ideally a UPS on the modem and gateway | Confirm UniFi SSID settings in M0 |
 | ~~Optional~~ | ~~Raspberry Pi 5 / mini-PC as an always-on peer and ingestor~~: not needed (D-021) | — |
 | Label printer | Star Micronics Wi-Fi label printer, model unknown. Prefer Ethernet if it has a port; fixed IP; Wi-Fi power saving off (§4.9.3) | Which model? Ethernet port? Liner-free stock? |
@@ -670,6 +670,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 6. **S6, button reliability (parked, D-016; not run for the MVP):** at the real bar location during service hours, compare wired USB, a BT keypad and an ESP32 Wi-Fi prototype. Run 1,000 presses each, including presses after 5/30/120 min idle, a microwave or blender running, and a router reboot. Measure missed and duplicate presses, latency, and reconnect time against FR-INP-16.
 7. **S7, Send & Stay:** confirm whether Send & Stay works on the Terminal and whether it needs Square Plus/Premium. Check that Fresh KDS (and the printer path) receives the fired ticket, items added after Stay, and voids.
 8. **S8, label printer:** identify the Star model. Run a continuous ping during a rush, then repeat with Wi-Fi power saving off and with Ethernet if available. Print a compact variable-length label from a tablet via StarXpand and confirm the cut. Confirm whether the Star accepts a second connection while Square is also printing to it.
+9. **S9, shop tablet check (URAO 10.1", Android 16):** run the app's foreground service with the printer listener (TCP 9100) and sync for a full 12 h day, screen on and plugged in, and confirm Android never kills it. Check mDNS discovery, Wi-Fi stability and reconnect, Keystore (hardware-backed or not), whether Google Play services are present, charge limiting, and rendering speed with 50+ tickets (NFR-PERF-01).
 
 | M | Scope | Exit criteria |
 |---|---|---|
@@ -689,7 +690,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 - **Square sandbox** integration tests; recorded webhook fixtures.
 - **Outage replay test (NFR-REL-07):** run the shop simulation for several simulated days with the cloud unreachable, reboot and replace tablets during that time, then reconnect; the cloud's order history must match the union of the tablets' logs and Square's orders, with nothing missing or duplicated.
 - **Chaos drills on real hardware** before the pilot: pull router power mid-rush simulation, kill the app, airplane-mode a tablet.
-- **Performance test:** synthetic 150 orders/hour for 3 h on the cheapest target tablet.
+- **Performance test:** synthetic 150 orders/hour for 3 h on the shop's URAO 10.1" tablet (§8).
 
 ---
 
@@ -791,7 +792,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | ~~Q-INP-3~~ | Parked with physical input (D-016) | — |
 | ~~Q-LBL-1~~ | ✔ Resolved: Moon KDS takes over label printing; Square stops printing to the Star (D-014) | — |
 | ~~Q-CUS~~ | ✔ Resolved: both parked as phase two candidates (D-024, §11.2) | — |
-| Q-HW | Existing tablets, bump bars? | M5 |
+| ~~Q-HW~~ | ✔ Resolved: 8 × URAO 10.1" Android 16, 1280×800, 128 GB (RAM to confirm). Bump bars parked (D-016). Checks in S9 | — |
 
 ---
 
@@ -859,3 +860,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.28 | 2026-12-27 | Q-BENCH-1 pain points with Fresh: added FR-UI-17 (dense layout), FR-UI-18 (off-screen counter), FR-UI-19 (missing-item diagnostics), FR-UI-20 (choose fields and text size), FR-UI-21 (forgiving taps) and FR-RTE-13 (fix routing mid-service without the Terminal) |
 | 0.29 | 2026-12-27 | Owner confirmed two details: mixed-category tickets take the shortest threshold (FR-UI-02), and, for Expo, clearing a ticket is always an explicit action, never automatic on the last check-off (FR-UI-16) |
 | 0.30 | 2026-12-27 | Resolved Q-CUS (D-024): customer status board and ready texts moved to a new §11.2 Phase two candidates. Updated §4.5, §7.4.1 and M6 |
+| 0.31 | 2026-12-27 | Resolved Q-HW: the shop's tablets are 8 × URAO 10.1" Android 16, 1280×800 (RAM to confirm). Added spike S9 for the tablet, a charging note, and set the layout and performance targets to this tablet |
