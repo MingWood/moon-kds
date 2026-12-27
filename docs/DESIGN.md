@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.7 |
+| **Status** | DRAFT, revision 0.8 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -159,9 +159,13 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 | FR-RTE-03 | Expo station sees the whole order and the bump status from every prep station | P0 | ✔ | Draft |
 | FR-RTE-04 | Any tablet can take over any station's role (failover) in two taps or fewer | P0 | ~ | Draft |
 | FR-RTE-05 | A tablet can show more than one station (e.g. a quiet day runs on one screen) | P1 | ✔ | Draft |
-| FR-RTE-06 | Routing rules are edited on a tablet or the cloud dashboard and synced everywhere | P1 | ✔ | Draft |
-| FR-RTE-07 | **Routing lives in Moon KDS, not Square.** Adding, removing or reassigning a tablet needs no change in Square POS settings | P0 | ✘ | Draft |
-| FR-RTE-08 | Optional "Square-routed" mode: if a tablet is added as its own printer station in Square, it shows exactly what Square sends (Fresh-style), and those tickets still sync for expo and stats | P2 | ✔ | ❓ |
+| FR-RTE-06 | Routing rules are edited on the **master KDS tablet** or remotely through the cloud (FR-RTE-09/10), and synced everywhere | P1 | ✔ | Decided (D-011) |
+| FR-RTE-07 | **Routing lives in Moon KDS, not Square.** Adding, removing or reassigning a tablet needs no change in Square POS settings | P0 | ✘ | Decided (D-011) |
+| ~~FR-RTE-08~~ | ~~Optional "Square-routed" mode (one Square printer station per tablet, Fresh-style)~~. **Dropped by D-011:** Moon KDS handles all routing | — | ✔ | Dropped |
+| FR-RTE-09 | **Master KDS tablet owns routing.** One tablet is designated master. Routing is set and handled there, and every change it accepts is published as a versioned `ConfigChanged` event to all tablets. If the master is offline, tablets keep routing with the last synced rules. Another tablet can be promoted to master from the admin screen (PIN) | P0 | ✘ | Decided (D-011) |
+| FR-RTE-10 | **Routing exposed to the web:** the master tablet mirrors its current routing rules to the cloud, so they can be **viewed and changed remotely** from the web dashboard. A remote change goes cloud → relay → master tablet, which validates it, applies it and publishes it as the next routing version. The dashboard shows whether each change is *pending*, *applied* (with version) or *rejected* (with reason), plus the change history (who, when, before/after) | P0 | ✘ | Decided (D-011) |
+| FR-RTE-11 | **Remote change safety:** remote edits need dashboard login (owner/admin role). Conflicting edits are resolved by the master in arrival order against the version they were based on (a stale edit is rejected and shown, never silently merged). Any routing version can be rolled back from the tablet or the web | P0 | ✘ | Draft |
+| FR-RTE-12 | **Offline behaviour:** while the shop or the master is offline, remote edits queue in the cloud as *pending* and apply when the master reconnects. Routing on the floor never waits on the cloud | P0 | ✘ | Draft |
 
 ### 4.3 Display & interaction (UI)
 | ID | Requirement | Pri | Fresh | Status |
@@ -488,7 +492,9 @@ Square only knows about **one or two printers**. Moon KDS decides which tablet s
 | Depends on inter-tablet sync | No | **Yes** (it's P2P, local-first, and has no single point of failure, see §7.2) |
 | If an ingest tablet dies | Only its station is lost | Covered by the second ingest tablet |
 
-Both can run at once (FR-RTE-08). Moon-routed is the default.
+**Decided (D-011): Moon-routed only.** Square-routed mode (FR-RTE-08) is dropped. Routing is owned by the master KDS tablet and can be viewed and changed remotely through the cloud (FR-RTE-09..12).
+
+How the master fits the peer-to-peer design (§7.2): the master is the **only writer of routing config**, not a runtime hub. Orders, bumps and sync still flow peer to peer, and every tablet routes locally from the replicated rules, so losing the master only pauses routing *edits*, never service.
 
 #### 7.3.2 Printer emulation (needs the M0 spike)
 - **Discovery:** answer Square's printer discovery for one supported model (Star LAN, e.g. TSP143IIILAN or TSP100IV,
@@ -666,7 +672,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | Q-BENCH-1 | Fresh KDS experience: what you like and dislike | §4 priorities |
 | Q-A-01..06 | Confirm shop assumptions (§3) | Sizing, routing |
 | Q-OFF-1 | Fallback when both the printer and API paths are down: paper / manual entry / own POS | Scope of M2–M6 |
-| Q-ING-1 | Moon-routed (1–2 ingest printers in Square) vs Square-routed (one printer per tablet)? Recommended: Moon-routed | M2 |
+| ~~Q-ING-1~~ | ✔ Resolved: Moon KDS handles all routing, owned by the master tablet and editable remotely via the cloud (D-011) | — |
 | Q-ING-2 | Which tablets are ingest tablets? (e.g. Expo + one bar tablet, on different power circuits) | M3 |
 | Q-ING-3 | Is Fresh KDS live in the shop now? Can we run the spike alongside it (separate printer station) without disrupting service? | M0 |
 | Q-LEGAL-1 | Square ToS check on printer emulation, **especially if production relies on the "Fresh KDS" entry** (it carries a third party's name in the Square UI). Decide after S1 shows which formats are viable | Pilot |
@@ -700,6 +706,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | 2026-11-01 | D-008 | **Kotlin** (Jetpack Compose UI + shared pure-Kotlin core, Ktor cloud) | Owner has no language preference; Kotlin has no gaps against the requirements (§7.5) |
 | 2026-11-01 | D-009 | Day-one formatting presets: **milk types and espresso types** | Owner input |
 | 2026-11-01 | D-010 | Physical buttons on the **Expo tablet only** to start. Wireless preferred for placement at the bar, **if** it passes the S6 reliability spike; recommended design is an ESP32 Wi-Fi box with acknowledged presses | Owner input; robustness first |
+| 2026-12-27 | D-011 | **Moon KDS handles all routing** (Q-ING-1). Square sends every ticket to the ingest tablets only. Routing is set and handled on the **master KDS tablet**, and exposed to the web so it can be viewed and changed remotely through the cloud (FR-RTE-09..12). Square-routed mode (FR-RTE-08) is dropped | Owner decision (Ming) |
 
 ---
 
@@ -713,3 +720,4 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | 0.5 | 2026-11-01 | Resolved Q-TECH-1 (Kotlin), Q-FMT-1 (milk + espresso), Q-INP-1 (Expo only). Added the wireless-vs-wired button trade-off (§4.9.1), FR-INP-12..19 and spike S6 |
 | 0.6 | 2026-11-01 | Expo screen always visible from the button box: positional bumps are fine; FR-INP-05 is now sized for reading from a distance |
 | 0.7 | 2026-12-27 | Notes from the 2026-12-26 discussion with Ming: one register, no online orders; label printer lag. Added §4.10 (Send & Stay firing, compact Moon-printed labels, Wi-Fi printer checks and ICMP keep-alive), spikes S7–S8 and Q-LBL-1. Square and Star facts marked to verify |
+| 0.8 | 2026-12-27 | Resolved Q-ING-1 (D-011): Moon KDS handles all routing. Added FR-RTE-09..12 (master tablet owns routing; remote view and change via the cloud with pending/applied/rejected status, history and rollback; offline queueing). Dropped FR-RTE-08 |
