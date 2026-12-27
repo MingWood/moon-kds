@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.29 |
+| **Status** | DRAFT, revision 0.30 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -212,8 +212,8 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 ### 4.5 Customer-facing (CUS)
 | ID | Requirement | Pri | Fresh | Status |
 |---|---|---|---|---|
-| FR-CUS-01 | Customer order-status board ("Preparing / Ready") on a spare tablet or TV | P1 | ✔ | ❓ |
-| FR-CUS-02 | SMS "your order is ready" when Expo bumps, if a phone number is on the order | P2 | ✔ | ❓ |
+| ~~FR-CUS-01~~ | Customer order-status board. **Parked as a phase two candidate (D-024)**, see §11.2 | — | ✔ | Parked |
+| ~~FR-CUS-02~~ | "Your order is ready" text. **Parked as a phase two candidate (D-024)**, see §11.2 | — | ✔ | Parked |
 
 ### 4.6 Statistics & cloud (STA)
 | ID | Requirement | Pri | Fresh | Status |
@@ -491,7 +491,7 @@ The shop never depends on it: tablets treat it as one more peer, and NFR-REL-07 
 - Stores the long-term event log, the order history and stats.
 - Keeps the master copy of settings (routing mirror, formatting rules) and their history.
 - Relays sync frames between tablets that can't reach each other on the LAN (WebSocket).
-- Device registry and health; pairing support; optional SMS.
+- Device registry and health; pairing support. (Ready texts are a phase two candidate, §11.2.)
 - Serves an **internal API to Moonbase**, which owns every web screen (§7.4.4).
 
 #### 7.4.2 Hosting
@@ -678,7 +678,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | M3 | Multi-station routing, expo, multi-tablet LAN sync, failover, **formatting rules editor (FMT P0)** | Chaos test: kill/rejoin tablets, Wi-Fi off/on; a full rush shift run |
 | M4 | Cloud: `cloud-server` container on Moonbase staging then production, `kds` schema on Aurora, webhook ingest, relay, stats upload, first KDS pages in Moonbase | Offline buffer replays with no loss: after a simulated multi-day cloud outage, the cloud's order history matches the tablets' and Square's exactly (NFR-REL-07) |
 | M5 | Pilot in the shop, with Fresh KDS still running unbumped in the background as a backup (D-012); fix what the bar finds | 2 weeks with no lost tickets (cross-check against Fresh's ticket list) |
-| M6 | Parity extras: all-day counts, customer board, SMS, reports | Fresh parity matrix fully green for P1 |
+| M6 | Parity extras: all-day counts, reports (customer board and ready texts are phase two, §11.2) | Fresh parity matrix fully green for P1 |
 
 ---
 
@@ -755,6 +755,16 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 
 ---
 
+### 11.2 Phase two candidates
+> Not needed for the first pass (D-024), but worth building later. Unlike §11.1, these are likely to come back.
+
+| ID | Idea | Notes |
+|---|---|---|
+| FR-CUS-01 | **Customer status board:** a screen facing customers (a spare tablet or TV by pickup) showing names or order numbers in two columns, "In progress" and "Ready". It updates live from the KDS, so a ticket moves to Ready the moment Expo clears it | Could be a read-only peer on the LAN, so it works without internet. A web page (PWA) is enough for it (§7.5) |
+| FR-CUS-02 | **"Your order is ready" text:** an SMS to the customer when Expo clears their order, if Square has a phone number | Needs a texting service (cost per message) and the internet; sent by Moon Cloud. Customer phone numbers fall under NFR-SEC-03 |
+
+---
+
 ## 12. Open questions (consolidated)
 
 | ID | Question | Blocks |
@@ -780,7 +790,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | ~~Q-INP-2~~ | Parked with physical input (D-016) | — |
 | ~~Q-INP-3~~ | Parked with physical input (D-016) | — |
 | ~~Q-LBL-1~~ | ✔ Resolved: Moon KDS takes over label printing; Square stops printing to the Star (D-014) | — |
-| Q-CUS | Customer status board / SMS wanted? | M6 |
+| ~~Q-CUS~~ | ✔ Resolved: both parked as phase two candidates (D-024, §11.2) | — |
 | Q-HW | Existing tablets, bump bars? | M5 |
 
 ---
@@ -812,6 +822,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 2026-12-27 | D-021 | **The read-only Square token lives on the Expo and Barback tablets** (Keystore-encrypted), with the refresh token in the cloud; no dedicated on-site box (Q-ARCH-2) | Owner approval (Ming); token is read-only (D-018), and an extra box would be another point of failure |
 | 2026-12-27 | D-022 | **Internet backup already exists:** the Comcast Business modem's cellular backup feeds the UniFi Dream gateway; no extra LTE modem (Q-OFF-2) | Owner input (Ming) |
 | 2026-12-27 | D-023 | **Q-LEGAL-1 (Square ToS review) and Q-PART-1 (Square partner program) are deferred to a later phase.** They no longer block M0 or the build | Owner decision (Ming) |
+| 2026-12-27 | D-024 | **Customer status board and ready texts are not in the first pass**; both are kept as phase two candidates (§11.2) (Q-CUS) | Owner decision (Ming): interesting, not necessary yet |
 
 ---
 
@@ -847,3 +858,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.27 | 2026-12-27 | Resolved Q-BENCH-1: recorded the Fresh features used daily. FR-UI-02 thresholds now per category; FR-UI-08 chime only on the receiving station's tablets; added FR-UI-15 (pan/zoom queue sorted by arrival) and FR-UI-16 (Expo item-level check-off, ticket clears when every item is done) |
 | 0.28 | 2026-12-27 | Q-BENCH-1 pain points with Fresh: added FR-UI-17 (dense layout), FR-UI-18 (off-screen counter), FR-UI-19 (missing-item diagnostics), FR-UI-20 (choose fields and text size), FR-UI-21 (forgiving taps) and FR-RTE-13 (fix routing mid-service without the Terminal) |
 | 0.29 | 2026-12-27 | Owner confirmed two details: mixed-category tickets take the shortest threshold (FR-UI-02), and, for Expo, clearing a ticket is always an explicit action, never automatic on the last check-off (FR-UI-16) |
+| 0.30 | 2026-12-27 | Resolved Q-CUS (D-024): customer status board and ready texts moved to a new §11.2 Phase two candidates. Updated §4.5, §7.4.1 and M6 |
