@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.9 |
+| **Status** | DRAFT, revision 0.10 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -143,7 +143,7 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 | FR-ORD-04 | Reconciliation: periodic poll of Square Orders API catches anything a webhook missed | P0 | ? | Draft |
 | FR-ORD-05 | Handle order updates, cancellations and refunds (ticket marked or removed, with a visual alert) | P0 | ✔ | Draft |
 | FR-ORD-06 | Scheduled or future orders (Square Online pickup times) appear at a configurable lead time before they're due | P1 | ✔ | Draft |
-| FR-ORD-07 | Manual "offline order" entry on any tablet when Square is unreachable (see §6.1) | P1 | ✘ | ❓ |
+| FR-ORD-07 | Manual "offline order" entry on any tablet when Square is unreachable (see §6.1). **Deferred:** paper is the v1 fallback (D-013) | P2 | ✘ | Deferred |
 | FR-ORD-08 | Orders taken on the Terminal in Square's offline mode are ingested once Square uploads them, flagged "late" and not double-counted | P0 | ? | Draft |
 | FR-ORD-09 | **Primary ingest = LAN printer path:** a tablet appears to the Terminal as a network kitchen printer and turns each ticket into a structured order (parse text, or OCR if raster) | P0 | ✔ | Spike (M0) |
 | FR-ORD-10 | **Printer path redundancy:** two or more tablets can be ingest printers at once, with duplicate tickets merged into one order | P0 | ✘ | Draft |
@@ -331,7 +331,7 @@ and Star behaviour in this section are **to be verified** in the spikes listed.
 
 | ID | Requirement | Pri | Fresh | Status |
 |---|---|---|---|---|
-| FR-LBL-01 | Moon KDS renders drink labels from its own **template** (item, modifiers with the FMT abbreviations, customer name, ticket #, "n of m" for multi-drink orders) | P1 | ~ | Draft (Q-LBL-1) |
+| FR-LBL-01 | Moon KDS renders drink labels from its own **template** (item, modifiers with the FMT abbreviations, customer name, ticket #, "n of m" for multi-drink orders) | P1 | ~ | Decided (D-014) |
 | FR-LBL-02 | Labels print **from one designated tablet** (with a failover tablet) straight to the Star printer via the StarXpand SDK, over the LAN with no internet needed | P1 | ✘ | Draft |
 | FR-LBL-03 | **Compact, variable-length labels:** length fits the content plus a cut command on continuous liner-free stock | P1 | ✘ | ⚠ Verify (S8) |
 | FR-LBL-04 | **Print queue with status:** retries on failure, shows "label printing / failed / done" per drink, and offers a one-tap reprint. A failure is never silent | P1 | ✘ | Draft |
@@ -394,7 +394,7 @@ How they work together:
 - **(a) Paper fallback:** staff work from Terminal receipts. *Simplest.*
 - **(b) Manual quick-entry on a tablet** from the synced Square catalog, matched to Square orders later.
 - **(c) Our own POS front-end** (Mobile Payments SDK with a Square Reader). Big scope.
-- Recommendation: **(a) for v1**, and revisit after M0 shows how often this case actually happens.
+- ✔ **Decided (D-013): (a) paper.** Staff work from Terminal receipts if both paths are down. Revisit (b) only if M0 shows this happens often.
 
 ❓ **Q-OFF-2:** Are you open to an extra cellular backup for the router (an LTE failover modem, about $10–20/mo)?
 It covers far more outages than any software fallback and helps Square's own payments too.
@@ -671,7 +671,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 |---|---|---|
 | Q-BENCH-1 | Fresh KDS experience: what you like and dislike | §4 priorities |
 | Q-A-01..06 | Confirm shop assumptions (§3) | Sizing, routing |
-| Q-OFF-1 | Fallback when both the printer and API paths are down: paper / manual entry / own POS | Scope of M2–M6 |
+| ~~Q-OFF-1~~ | ✔ Resolved: paper fallback (D-013) | — |
 | ~~Q-ING-1~~ | ✔ Resolved: Moon KDS handles all routing, owned by the master tablet and editable remotely via the cloud (D-011) | — |
 | Q-ING-2 | Which tablets are ingest tablets? (e.g. Expo + one bar tablet, on different power circuits) | M3 |
 | ~~Q-ING-3~~ | ✔ Resolved: Fresh KDS keeps running in the background as a backup, with no staff bumping it; staff bump only Moon KDS (D-012) | — |
@@ -686,7 +686,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | ~~Q-INP-1~~ | ✔ Resolved: Expo only; wireless preferred if it passes S6 (D-010) | — |
 | Q-INP-2 | Partly resolved: the Expo screen is always visible from the box (sometimes out of reach). Still open: which actions and how many buttons (settle with the BT prototype) | M3 |
 | Q-INP-3 | Is there mains power (an outlet or USB) at the button location? Is Ethernet nearby (for a PoE/Ethernet box)? | M3 |
-| Q-LBL-1 | Should Moon KDS take over label printing, with Square no longer printing to the Star? | M3 |
+| ~~Q-LBL-1~~ | ✔ Resolved: Moon KDS takes over label printing; Square stops printing to the Star (D-014) | — |
 | Q-CUS | Customer status board / SMS wanted? | M6 |
 | Q-HW | Existing tablets, bump bars? | M5 |
 
@@ -708,6 +708,8 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | 2026-11-01 | D-010 | Physical buttons on the **Expo tablet only** to start. Wireless preferred for placement at the bar, **if** it passes the S6 reliability spike; recommended design is an ESP32 Wi-Fi box with acknowledged presses | Owner input; robustness first |
 | 2026-12-27 | D-011 | **Moon KDS handles all routing** (Q-ING-1). For Moon KDS, Square sends every ticket to the ingest tablets only (Fresh's own printer stations stay while it runs as a backup, D-012). Routing is set and handled on the **master KDS tablet**, and exposed to the web so it can be viewed and changed remotely through the cloud (FR-RTE-09..12). Square-routed mode (FR-RTE-08) is dropped | Owner decision (Ming) |
 | 2026-12-27 | D-012 | **Fresh KDS keeps running in parallel, for now, in the background only** (Q-ING-3). It stays as a backup that no one bumps; staff bump only Moon KDS. The Square printer stations Fresh uses stay alongside the Moon KDS ingest stations, so the M0 spikes and the M5 pilot run next to it | Owner decision (Ming): "Fresh will still run, but only in the background without any people bumping it." |
+| 2026-12-27 | D-013 | **Paper is the fallback** when both the printer path and the API path are down (Q-OFF-1). Manual entry (FR-ORD-07) is deferred | Owner decision (Ming): "Yeah, paper is fine as a fallback. There's no issue with that." |
+| 2026-12-27 | D-014 | **Moon KDS takes over label printing** (Q-LBL-1). It prints straight to the Star from a tablet (§4.10.2), and Square stops printing to the Star. FR-LBL-* become committed scope | Owner decision (Ming): "I would prefer if MoonKDS takes over the ticket printing." (voice transcription; given in answer to Q-LBL-1) |
 
 ---
 
@@ -723,3 +725,4 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | 0.7 | 2026-12-27 | Notes from the 2026-12-26 discussion with Ming: one register, no online orders; label printer lag. Added §4.10 (Send & Stay firing, compact Moon-printed labels, Wi-Fi printer checks and ICMP keep-alive), spikes S7–S8 and Q-LBL-1. Square and Star facts marked to verify |
 | 0.8 | 2026-12-27 | Resolved Q-ING-1 (D-011): Moon KDS handles all routing. Added FR-RTE-09..12 (master tablet owns routing; remote view and change via the cloud with pending/applied/rejected status, history and rollback; offline queueing). Dropped FR-RTE-08 |
 | 0.9 | 2026-12-27 | Resolved Q-ING-3 (D-012): Fresh KDS keeps running in the background as an unbumped backup; staff bump only Moon KDS. Updated D-011 wording and the M5 pilot to match |
+| 0.10 | 2026-12-27 | Resolved Q-OFF-1 (D-013: paper fallback; manual entry deferred) and Q-LBL-1 (D-014: Moon KDS takes over label printing; Square stops printing to the Star) |
