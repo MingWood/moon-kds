@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.12 |
+| **Status** | DRAFT, revision 0.13 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -122,7 +122,7 @@ and which annoy you?
 | A-03 | One shop Wi-Fi network (one router or AP), with clients allowed to see each other (no "AP isolation") | ❓ |
 | A-04 | Peak volume of about 60–120 orders per hour, 1–8 items per order | ❓ |
 | A-05 | **One register (the Terminal), no online orders.** Every order is in person on the Terminal | ✔ confirmed (2026-12-26) |
-| A-08 | Today, kitchen tickets and labels fire **only after the customer pays and tips**, which adds delay before the bar sees an order (see §4.10.1) | ✔ confirmed (2026-12-26) |
+| A-08 | Today, kitchen tickets and labels fire **only after the customer pays and tips**, which adds delay before the bar sees an order (see §4.9.1) | ✔ confirmed (2026-12-26) |
 | A-09 | Drink labels print on a **Star Micronics Wi-Fi label printer** (model unknown) that sometimes takes **5–10 s** to print. Fresh KDS tablets on Square printer profiles get tickets more reliably | ✔ reported (2026-12-26); model ❓ |
 | A-06 | Stations: Espresso/Hot bar, Cold bar, Food/Pastry, **Barback**, Expo/Handoff. Expo and Barback are the ingest tablets (D-015) | ❓ (full list) |
 | A-07 | Staff are not technical, so setup and recovery must be guided and run from the tablets | ✔ assumed |
@@ -181,7 +181,7 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 | FR-UI-09 | Item consolidation: identical items with identical modifiers grouped as "2×" | P1 | ✔ | Draft |
 | FR-UI-10 | Mark in progress / started (e.g. tap the header), visible to other stations | P1 | ~ | Draft |
 | FR-UI-11 | Prioritise or rush a ticket; pin it to the front | P2 | ? | Draft |
-| FR-UI-12 | Hardware bump bar / keypad / arcade-button support (see §4.9) | P0 | ✔ | Draft |
+| ~~FR-UI-12~~ | Hardware bump bar / keypad / arcade-button support. **Parked (D-016)**, see §11.1 | — | ✔ | Parked |
 | FR-UI-13 | Status bar on every screen showing connectivity (LAN peers, cloud, Square) at all times | P0 | ~ | Draft |
 | FR-UI-14 | Dark theme by default, large touch targets (≥ 48 dp, ideally 64 dp), readable from 1.5 m | P0 | ✔ | Draft |
 
@@ -253,65 +253,11 @@ Example rule set (starter preset sketch):
 | Modifier "Whole Milk" | *(hidden, default)* | — |
 | Notes contain "allerg", "nut", "gluten" | as typed | red tint on the whole ticket + ⚠ badge, blink 3 s |
 
-### 4.9 Peripheral input: hotkeys, bump bars and arcade buttons (INP)
-Goal: staff can bump items and orders with **big physical buttons** (arcade-style, wet-hands friendly)
-without touching the screen. Touch always keeps working alongside.
-
-| ID | Requirement | Pri | Fresh | Status |
-|---|---|---|---|---|
-| FR-INP-01 | Accept input from **USB HID keyboards** (wired, via USB-C OTG) and **Bluetooth HID keyboards** | P0 | ✔ | Draft |
-| FR-INP-02 | Accept input from **HID gamepad/joystick encoders** (the cheap "zero-delay" USB arcade encoders appear as gamepads, not keyboards) | P0 | ✘ | Draft |
-| FR-INP-03 | **Per-tablet key mapping screen** with a "press a button to assign" learn mode. Any key or gamepad button can map to any action | P0 | ~ | Draft |
-| FR-INP-04 | **Actions:** next/previous ticket, next/previous item, bump selected item, bump selected ticket, **direct bump ticket by position (1–9)**, start/in-progress, recall last, undo, scroll page, toggle all-day view, rush/pin | P0 | ✔ | Draft |
-| FR-INP-05 | **Visible selection cursor** (thick, high-contrast outline, readable from the button box position), with **large position numbers (1–9) on each ticket header** for direct bumps, that the buttons move. The cursor follows sensibly when tickets arrive or leave (never jumps onto a newly arrived ticket mid-action) | P0 | ✔ | Draft |
-| FR-INP-06 | **Long-press and double-press** can be mapped separately (e.g. long-press "bump" = recall), with configurable thresholds | P1 | ✘ | Draft |
-| FR-INP-07 | **Safety:** debounce (default 150 ms), ignore repeats while held, and a short undo toast after every hardware bump | P0 | ~ | Draft |
-| FR-INP-08 | **Presets** for common layouts: 2-button (next + bump), 4-button (prev/next/bump/recall), 10-key bump bar (Fresh-style), numeric keypad | P1 | ~ | Draft |
-| FR-INP-09 | Device status shown in the status bar (keyboard/gamepad connected), with an alert if a configured device disconnects | P1 | ✘ | Draft |
-| FR-INP-10 | Input never leaks out of kiosk mode (no system shortcuts like Home/Alt-Tab reaching Android) | P0 | ✘ | Draft |
-| FR-INP-11 | **Remote buttons:** a button box can act on any station's tickets (action sent as an event over sync), not just the tablet it's paired with | P1 | ✘ | Draft |
-| FR-INP-12 | **Initial scope (D-010): only the Expo tablet gets physical buttons.** Other stations stay touch-only, but the same input stack is available to them later | P0 | — | Decided |
-| FR-INP-13 | **End-to-end acknowledgement:** each press shows a result on the button box itself (LED/beeper: green = applied, red = rejected/failed) **only after** the KDS has applied the action, plus on-screen feedback. Staff never have to guess whether a press counted | P0 | ✘ | Draft |
-| FR-INP-14 | **Exactly-once presses:** each press carries a device ID and sequence number. Retransmits are deduped, and nothing is replayed after a reconnect unless it's still valid (a press older than 2 s is dropped and shown red) | P0 | ✘ | Draft |
-| FR-INP-15 | **Link health:** heartbeat every ≤ 1 s. A lost link is detected within 3 s and shows a loud banner on Expo ("BUTTONS DISCONNECTED — use touch") and a red LED on the box | P0 | ✘ | Draft |
-| FR-INP-16 | **Reliability targets (verified in spike S6 at the real bar location):** 0 missed and 0 duplicate presses in 1,000; p95 press-to-screen latency ≤ 150 ms; **no lost first press after idle** (the main Bluetooth weakness) | P0 | ✘ | Draft |
-| FR-INP-17 | **Buttons follow the Expo role:** if the Expo tablet fails and another tablet takes the role (FR-RTE-04), the button box rebinds automatically without re-pairing | P1 | ✘ | Draft |
-| FR-INP-18 | **Power:** prefer mains (USB wall adapter) at the box. If battery powered, report the battery level and alert at 20% | P0 | ✘ | Draft |
-| FR-INP-19 | **Touch is always the fallback.** No workflow requires the buttons | P0 | ✔ | Draft |
-
-Hardware notes (detail in §8):
-- **Arcade buttons + USB encoder** (~$15–30): the simplest option. Choose a **keyboard-mode** encoder (e.g. I-PAC-style) or a gamepad-mode encoder, since both are supported (FR-INP-01/02).
-- **DIY:** an RP2040 or ESP32 board running keyboard firmware (QMK/KMK) acts as a USB or BLE keyboard. Easy to make wireless.
-- **Power:** a USB-C OTG device blocks the tablet's charging port unless you use an **OTG hub with power pass-through** (verify per tablet model). Bluetooth avoids this but needs batteries or power, and adds pairing and drop-out risk.
-- **Wet environment:** sealed arcade buttons or IP65 keypads; mount the box away from the steam wand.
-
-#### 4.9.1 Wireless vs wired buttons: trade-off (Expo)
-Robustness is the top priority, but the button box needs to sit at the bar, away from the Expo tablet.
-
-| Option | How | Reliability risks | Mitigations | Location convenience | Verdict |
-|---|---|---|---|---|---|
-| **A. Wired USB** | Arcade buttons + USB encoder → OTG hub with power pass-through → tablet (active USB extension cable if far) | Lowest. Risks: cable damage, the hub/charging combo on some tablets, and a cable run across the bar | Cable channel / under-counter routing; test the specific hub with the specific tablet | ✘ cable tied to the tablet | Most reliable; use if S6 shows wireless isn't good enough |
-| **B. Bluetooth HID keypad** (off the shelf, or DIY BLE) | Paired to the Expo tablet as a keyboard | **Highest.** First press after sleep is often lost or slow (BLE power saving); random drops/re-pairing; Android reconnect behaviour varies by tablet; batteries; 2.4 GHz congestion; **no acknowledgement** (a keyboard can't learn whether its press was applied); tied to one tablet, so it can't follow Expo failover | Disable sleep on DIY firmware; mains power; heartbeat via a "keep-alive" key; but no true ack | ✔ | Prototype only, not for production |
-| **C. 2.4 GHz dongle keypad** (Logitech-style receiver) | USB receiver in the tablet | Better than BT at reconnecting, but it still occupies the USB port (OTG + power issue again), sleeps, and has no ack | — | ✔ (but dongle on tablet) | Not recommended |
-| **D. Wi-Fi button box (ESP32), our own protocol** — **recommended** | Mains-powered ESP32 + arcade buttons + status LED/beeper. Talks to the KDS over the shop LAN with our authenticated protocol (presses with sequence numbers, ack, heartbeat) | Depends on Wi-Fi, but **so does the whole KDS already**, so it adds no new dependency. Custom firmware to maintain. Wi-Fi reconnect after a router reboot takes a few seconds | Ack + LED feedback (FR-INP-13); exactly-once (FR-INP-14); heartbeat + alert (FR-INP-15); no sleep (mains); **can talk to any tablet, so it follows Expo failover** (FR-INP-17); optional Ethernet (ESP32 with PoE/Ethernet) | ✔ anywhere with power | **Best reliability among wireless options**, and the only one with a real "did it work?" signal |
-| **E. Hybrid** | Box D firmware also exposes **USB HID** when a cable is plugged in | Fallback if Wi-Fi is down | Same box, plug in a cable in an emergency | ✔ / ✘ | Nice-to-have on top of D |
-
-**Recommendation:**
-1. **Prototype quickly with B** (an off-the-shelf BT keypad, ~$20) to settle the button layout and workflow with staff. Treat it as disposable.
-2. **Production: D**, an ESP32 Wi-Fi button box, mains powered, with acknowledged presses and status LEDs, plus E (USB fallback) if cheap.
-3. **Spike S6** measures A, B and D side by side at the real bar location. If D misses the FR-INP-16 targets, fall back to A.
-
-Why D beats Bluetooth for robustness: wireless itself isn't the main risk. The risk is **not knowing whether a press arrived**. A keyboard protocol (B, C) is fire-and-forget. Our own protocol (D) gives an acknowledgement, dedupe, link monitoring and failover, which makes failures *visible* instead of silent.
-
-✔ **Line of sight (resolved, Q-INP-2):** the Expo screen is always visible from the button box, though sometimes just out of reach.
-So positional actions ("bump ticket 3") and cursor-based actions are both safe to offer. Design for reading from a distance: large
-position numbers on each ticket header and a thick, high-contrast cursor (FR-INP-05). The undo (FR-INP-07) stays as normal error recovery.
-
-### 4.10 Ticket timing and label printing (FIRE, LBL)
+### 4.9 Ticket timing and label printing (FIRE, LBL)
 *Source: discussion with Ming, 2026-12-26.* The main pain today is **label printer lag**. ⚠ Statements about Square
 and Star behaviour in this section are **to be verified** in the spikes listed.
 
-#### 4.10.1 Fire tickets before payment ("Send and Stay")
+#### 4.9.1 Fire tickets before payment ("Send and Stay")
 - ⚠ *To verify:* Square's **Send & Stay** (Quick Service mode, Open Checks on, a "Stay" button added to checkout) reportedly fires
   tickets to printers and KDS **before** payment on Square Terminal. It may need **Square Plus or Premium (~$49/mo)**. One forum
   seller said switching modes started a Plus trial automatically.
@@ -324,7 +270,7 @@ and Star behaviour in this section are **to be verified** in the spikes listed.
 | FR-FIRE-03 | **Voids after firing:** a voided item or check is struck through with an alert on every affected station, never silently removed | P1 | ? | ⚠ Verify (S7) |
 | FR-FIRE-04 | Stats record both **fired time** and **paid time**, so ticket-time reports stay comparable before and after Send & Stay | P2 | ✘ | Draft |
 
-#### 4.10.2 Compact custom labels printed by Moon KDS
+#### 4.9.2 Compact custom labels printed by Moon KDS
 - Moon KDS owns the label layout and prints **directly to the Star label printer from an Android tablet** (StarXpand SDK).
 - ⚠ *To verify:* on **continuous liner-free stock**, label length follows the printed image plus a cut command, so labels can be compact and vary in size.
 - ⚠ *To verify:* Star printers often accept **one connection at a time**, so **Square should stop printing to the Star** once Moon KDS owns labels. Otherwise the two senders compete and add lag.
@@ -340,7 +286,7 @@ and Star behaviour in this section are **to be verified** in the spikes listed.
 | FR-LBL-07 | **Printer keep-alive:** label tablets send a periodic **ICMP ping** (not port 9100) to each printer, to keep its Wi-Fi link out of power saving, and log the round-trip time | P1 | ✘ | Draft |
 | FR-LBL-08 | Printer health in the status bar: last ping, last successful print, average print latency; alert if latency goes over 3 s | P1 | ✘ | Draft |
 
-#### 4.10.3 Wi-Fi printer checks (do these first; no code needed)
+#### 4.9.3 Wi-Fi printer checks (do these first; no code needed)
 ⚠ *To verify:* the likely cause of the 5–10 s lag is the printer's **Wi-Fi link or power saving**. Try, in order:
 1. **Ethernet** if the printer has a port.
 2. A **fixed IP** (DHCP reservation).
@@ -536,7 +482,7 @@ How the master fits the peer-to-peer design (§7.2): the master is the **only wr
 #### 7.5.1 What the stack must do well (from the requirements)
 1. **Raw networking:** a TCP 9100 server and UDP discovery responder for printer emulation (FR-ORD-09); LAN WebSocket server and client; mDNS.
 2. **Always on in the background:** a foreground service that keeps the printer listener and sync engine alive when the screen sleeps (FR-ORD-13), plus boot start and kiosk / Device Owner (FR-ADM-04).
-3. **Hardware input:** keyboard **and gamepad** key events, long-press, and focus handling (FR-INP-*).
+3. **Hardware input:** keyboard **and gamepad** key events, long-press, and focus handling (FR-INP-*). *Parked (D-016), but Kotlin keeps the option open.*
 4. **On-device OCR** if tickets turn out to be raster (ML Kit, offline).
 5. **Rendering:** smooth with 50+ tickets and many styled pills (FMT) on a cheap tablet.
 6. **A deterministic, heavily tested core:** event log, HLC, reducers, sync protocol, ticket parser and formatting rules engine. Ideally shared with the cloud.
@@ -586,7 +532,7 @@ Implementation notes:
 - Foreground service keeps the printer listener and sync engine alive. `BOOT_COMPLETED` starts the app, and lock-task (kiosk) mode is set up through Android Device Owner provisioning.
 - Module layout (proposed):
   `core-model` (events, reducers, HLC) · `core-sync` · `core-format` (rules engine) · `core-ticket` (printer-stream parser) ·
-  `android-ingest` (printer emulation, OCR, Square poll) · `android-input` (key/gamepad mapping) · `data` (SQLDelight) · `ui-kds` · `ui-admin` · `app` · `cloud-server` · `firmware-buttonbox` (ESP32, ESP-IDF/Arduino C++; paired like a tablet at setup, same authenticated LAN protocol per NFR-SEC-01).
+  `android-ingest` (printer emulation, OCR, Square poll) · `data` (SQLDelight) · `ui-kds` · `ui-admin` · `app` · `cloud-server`.
 
 ✔ **Q-TECH-1 resolved (D-008):** Kotlin native + a shared Kotlin core. The owner has no language preference.
 
@@ -601,7 +547,7 @@ FormatRule   { id, priority, enabled, scope (all | station_ids[] | device_ids[])
                        catalog_id?, name_normalised?, regex? },
                style { text_color?, bg_color?, bold?, uppercase?, size?, badge?, tint: item|ticket?, blink_s? },
                display { rename?, hide?, sort_rank? }, sound? }
-KeyMapping   { device_id, input_device_descriptor, key_or_button_code, press: short|long|double, action, arg? }
+// KeyMapping is parked with physical input (D-016, §11.1)
 Device       { id, name, public_key, assigned_station_ids[], role_flags (ingestor, expo…) }
 Event        { event_id, device_id, hlc, type, payload }   // the only thing that is synced
 ```
@@ -618,8 +564,8 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | Power | Always-on chargers; battery-protection mode (charge to 85%) where the device supports it | |
 | Network | Dedicated SSID or VLAN for KDS with client-to-client traffic allowed; ideally a UPS on the router | |
 | Optional | Raspberry Pi 5 / mini-PC as an always-on peer and ingestor (Q-ARCH-2) | |
-| Label printer | Star Micronics Wi-Fi label printer, model unknown. Prefer Ethernet if it has a port; fixed IP; Wi-Fi power saving off (§4.10.3) | Which model? Ethernet port? Liner-free stock? |
-| Buttons | **Expo only (v1).** Production: a mains-powered ESP32 Wi-Fi button box (3–5 sealed 60 mm arcade buttons, RGB status LED, beeper, optional USB-HID fallback). Prototype: an off-the-shelf BT keypad. Wired USB + powered OTG hub is the fallback if S6 fails (§4.9.1) | Mains power at the bar spot? |
+| Label printer | Star Micronics Wi-Fi label printer, model unknown. Prefer Ethernet if it has a port; fixed IP; Wi-Fi power saving off (§4.9.3) | Which model? Ethernet port? Liner-free stock? |
+| Buttons | **Parked (D-016)**, not in the MVP. Options and trade-offs are kept in §11.1 | — |
 
 ---
 
@@ -640,7 +586,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 3. **S3, OCR accuracy** (if raster): 200+ real tickets incl. long modifier lists; target ≥ 99.5% exact line accuracy after the template parser.
 4. **S4, API timing:** webhook and poll latency vs the printer path; confirm a field that reliably links a printed ticket to its Square order.
 5. **S5, multi-printer behaviour:** Terminal with 2 ingest printers. Are both printed in parallel? Is there a retry if one is down? Error pop-ups on the Terminal?
-6. **S6, button reliability:** at the real bar location during service hours, compare wired USB, a BT keypad and an ESP32 Wi-Fi prototype. Run 1,000 presses each, including presses after 5/30/120 min idle, a microwave or blender running, and a router reboot. Measure missed and duplicate presses, latency, and reconnect time against FR-INP-16.
+6. **S6, button reliability (parked, D-016; not run for the MVP):** at the real bar location during service hours, compare wired USB, a BT keypad and an ESP32 Wi-Fi prototype. Run 1,000 presses each, including presses after 5/30/120 min idle, a microwave or blender running, and a router reboot. Measure missed and duplicate presses, latency, and reconnect time against FR-INP-16.
 7. **S7, Send & Stay:** confirm whether Send & Stay works on the Terminal and whether it needs Square Plus/Premium. Check that Fresh KDS (and the printer path) receives the fired ticket, items added after Stay, and voids.
 8. **S8, label printer:** identify the Star model. Run a continuous ping during a rush, then repeat with Wi-Fi power saving off and with Ethernet if available. Print a compact variable-length label from a tablet via StarXpand and confirm the cut. Confirm whether the Star accepts a second connection while Square is also printing to it.
 
@@ -648,7 +594,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 |---|---|---|
 | M1 | `core-model` + `core-sync`: event log, HLC, reducers, LAN sync between emulators | Property tests: random event orders converge |
 | M2 | Single-station KDS UI fed by the **printer path** (ingest + parse/OCR), plus the API poll for reconciliation | Orders on screen < 2 s; bump/recall; reconciliation fixes injected parse errors |
-| M3 | Multi-station routing, expo, multi-tablet LAN sync, failover, **formatting rules editor (FMT P0)**, **key/gamepad mapping + arcade buttons (INP P0)** | Chaos test: kill/rejoin tablets, Wi-Fi off/on; a full rush shift run with buttons only |
+| M3 | Multi-station routing, expo, multi-tablet LAN sync, failover, **formatting rules editor (FMT P0)** | Chaos test: kill/rejoin tablets, Wi-Fi off/on; a full rush shift run |
 | M4 | Cloud: webhook ingest, relay, stats upload, minimal dashboard | Offline buffer replays with no loss |
 | M5 | Pilot in the shop, with Fresh KDS still running unbumped in the background as a backup (D-012); fix what the bar finds | 2 weeks with no lost tickets (cross-check against Fresh's ticket list) |
 | M6 | Parity extras: all-day counts, customer board, SMS, bump bar, reports | Fresh parity matrix fully green for P1 |
@@ -665,7 +611,69 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 
 ---
 
-## 11. Open questions (consolidated)
+## 11. Future considerations (parked)
+
+Ideas that are **not in the MVP** and not committed for later. Each keeps its research so it can be picked up again.
+
+### 11.1 Physical input: hotkeys, bump bars and arcade buttons (INP)
+> **Parked (D-016): out of scope for the MVP, and not committed for any later release either.** Kept here for reference in case it comes back. The priorities and statuses below are from before it was parked and no longer apply.
+
+Goal: staff can bump items and orders with **big physical buttons** (arcade-style, wet-hands friendly)
+without touching the screen. Touch always keeps working alongside.
+
+| ID | Requirement | Pri | Fresh | Status |
+|---|---|---|---|---|
+| FR-INP-01 | Accept input from **USB HID keyboards** (wired, via USB-C OTG) and **Bluetooth HID keyboards** | P0 | ✔ | Draft |
+| FR-INP-02 | Accept input from **HID gamepad/joystick encoders** (the cheap "zero-delay" USB arcade encoders appear as gamepads, not keyboards) | P0 | ✘ | Draft |
+| FR-INP-03 | **Per-tablet key mapping screen** with a "press a button to assign" learn mode. Any key or gamepad button can map to any action | P0 | ~ | Draft |
+| FR-INP-04 | **Actions:** next/previous ticket, next/previous item, bump selected item, bump selected ticket, **direct bump ticket by position (1–9)**, start/in-progress, recall last, undo, scroll page, toggle all-day view, rush/pin | P0 | ✔ | Draft |
+| FR-INP-05 | **Visible selection cursor** (thick, high-contrast outline, readable from the button box position), with **large position numbers (1–9) on each ticket header** for direct bumps, that the buttons move. The cursor follows sensibly when tickets arrive or leave (never jumps onto a newly arrived ticket mid-action) | P0 | ✔ | Draft |
+| FR-INP-06 | **Long-press and double-press** can be mapped separately (e.g. long-press "bump" = recall), with configurable thresholds | P1 | ✘ | Draft |
+| FR-INP-07 | **Safety:** debounce (default 150 ms), ignore repeats while held, and a short undo toast after every hardware bump | P0 | ~ | Draft |
+| FR-INP-08 | **Presets** for common layouts: 2-button (next + bump), 4-button (prev/next/bump/recall), 10-key bump bar (Fresh-style), numeric keypad | P1 | ~ | Draft |
+| FR-INP-09 | Device status shown in the status bar (keyboard/gamepad connected), with an alert if a configured device disconnects | P1 | ✘ | Draft |
+| FR-INP-10 | Input never leaks out of kiosk mode (no system shortcuts like Home/Alt-Tab reaching Android) | P0 | ✘ | Draft |
+| FR-INP-11 | **Remote buttons:** a button box can act on any station's tickets (action sent as an event over sync), not just the tablet it's paired with | P1 | ✘ | Draft |
+| FR-INP-12 | **Initial scope (D-010): only the Expo tablet gets physical buttons.** Other stations stay touch-only, but the same input stack is available to them later | P0 | — | Decided |
+| FR-INP-13 | **End-to-end acknowledgement:** each press shows a result on the button box itself (LED/beeper: green = applied, red = rejected/failed) **only after** the KDS has applied the action, plus on-screen feedback. Staff never have to guess whether a press counted | P0 | ✘ | Draft |
+| FR-INP-14 | **Exactly-once presses:** each press carries a device ID and sequence number. Retransmits are deduped, and nothing is replayed after a reconnect unless it's still valid (a press older than 2 s is dropped and shown red) | P0 | ✘ | Draft |
+| FR-INP-15 | **Link health:** heartbeat every ≤ 1 s. A lost link is detected within 3 s and shows a loud banner on Expo ("BUTTONS DISCONNECTED — use touch") and a red LED on the box | P0 | ✘ | Draft |
+| FR-INP-16 | **Reliability targets (verified in spike S6 at the real bar location):** 0 missed and 0 duplicate presses in 1,000; p95 press-to-screen latency ≤ 150 ms; **no lost first press after idle** (the main Bluetooth weakness) | P0 | ✘ | Draft |
+| FR-INP-17 | **Buttons follow the Expo role:** if the Expo tablet fails and another tablet takes the role (FR-RTE-04), the button box rebinds automatically without re-pairing | P1 | ✘ | Draft |
+| FR-INP-18 | **Power:** prefer mains (USB wall adapter) at the box. If battery powered, report the battery level and alert at 20% | P0 | ✘ | Draft |
+| FR-INP-19 | **Touch is always the fallback.** No workflow requires the buttons | P0 | ✔ | Draft |
+
+Hardware notes (detail in §8):
+- **Arcade buttons + USB encoder** (~$15–30): the simplest option. Choose a **keyboard-mode** encoder (e.g. I-PAC-style) or a gamepad-mode encoder, since both are supported (FR-INP-01/02).
+- **DIY:** an RP2040 or ESP32 board running keyboard firmware (QMK/KMK) acts as a USB or BLE keyboard. Easy to make wireless.
+- **Power:** a USB-C OTG device blocks the tablet's charging port unless you use an **OTG hub with power pass-through** (verify per tablet model). Bluetooth avoids this but needs batteries or power, and adds pairing and drop-out risk.
+- **Wet environment:** sealed arcade buttons or IP65 keypads; mount the box away from the steam wand.
+
+#### 11.1.1 Wireless vs wired buttons: trade-off (Expo)
+Robustness is the top priority, but the button box needs to sit at the bar, away from the Expo tablet.
+
+| Option | How | Reliability risks | Mitigations | Location convenience | Verdict |
+|---|---|---|---|---|---|
+| **A. Wired USB** | Arcade buttons + USB encoder → OTG hub with power pass-through → tablet (active USB extension cable if far) | Lowest. Risks: cable damage, the hub/charging combo on some tablets, and a cable run across the bar | Cable channel / under-counter routing; test the specific hub with the specific tablet | ✘ cable tied to the tablet | Most reliable; use if S6 shows wireless isn't good enough |
+| **B. Bluetooth HID keypad** (off the shelf, or DIY BLE) | Paired to the Expo tablet as a keyboard | **Highest.** First press after sleep is often lost or slow (BLE power saving); random drops/re-pairing; Android reconnect behaviour varies by tablet; batteries; 2.4 GHz congestion; **no acknowledgement** (a keyboard can't learn whether its press was applied); tied to one tablet, so it can't follow Expo failover | Disable sleep on DIY firmware; mains power; heartbeat via a "keep-alive" key; but no true ack | ✔ | Prototype only, not for production |
+| **C. 2.4 GHz dongle keypad** (Logitech-style receiver) | USB receiver in the tablet | Better than BT at reconnecting, but it still occupies the USB port (OTG + power issue again), sleeps, and has no ack | — | ✔ (but dongle on tablet) | Not recommended |
+| **D. Wi-Fi button box (ESP32), our own protocol** — **recommended** | Mains-powered ESP32 + arcade buttons + status LED/beeper. Talks to the KDS over the shop LAN with our authenticated protocol (presses with sequence numbers, ack, heartbeat) | Depends on Wi-Fi, but **so does the whole KDS already**, so it adds no new dependency. Custom firmware to maintain. Wi-Fi reconnect after a router reboot takes a few seconds | Ack + LED feedback (FR-INP-13); exactly-once (FR-INP-14); heartbeat + alert (FR-INP-15); no sleep (mains); **can talk to any tablet, so it follows Expo failover** (FR-INP-17); optional Ethernet (ESP32 with PoE/Ethernet) | ✔ anywhere with power | **Best reliability among wireless options**, and the only one with a real "did it work?" signal |
+| **E. Hybrid** | Box D firmware also exposes **USB HID** when a cable is plugged in | Fallback if Wi-Fi is down | Same box, plug in a cable in an emergency | ✔ / ✘ | Nice-to-have on top of D |
+
+**Recommendation:**
+1. **Prototype quickly with B** (an off-the-shelf BT keypad, ~$20) to settle the button layout and workflow with staff. Treat it as disposable.
+2. **Production: D**, an ESP32 Wi-Fi button box, mains powered, with acknowledged presses and status LEDs, plus E (USB fallback) if cheap.
+3. **Spike S6** measures A, B and D side by side at the real bar location. If D misses the FR-INP-16 targets, fall back to A.
+
+Why D beats Bluetooth for robustness: wireless itself isn't the main risk. The risk is **not knowing whether a press arrived**. A keyboard protocol (B, C) is fire-and-forget. Our own protocol (D) gives an acknowledgement, dedupe, link monitoring and failover, which makes failures *visible* instead of silent.
+
+✔ **Line of sight (resolved, Q-INP-2):** the Expo screen is always visible from the button box, though sometimes just out of reach.
+So positional actions ("bump ticket 3") and cursor-based actions are both safe to offer. Design for reading from a distance: large
+position numbers on each ticket header and a thick, high-contrast cursor (FR-INP-05). The undo (FR-INP-07) stays as normal error recovery.
+
+---
+
+## 12. Open questions (consolidated)
 
 | ID | Question | Blocks |
 |---|---|---|
@@ -684,15 +692,15 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | ~~Q-TECH-1~~ | ✔ Resolved: Kotlin (D-008) | — |
 | ~~Q-FMT-1~~ | ✔ Resolved: milk and espresso types on day one (D-009). Still to do: confirm the exact modifier lists and colours from the Square catalog | M3 |
 | ~~Q-INP-1~~ | ✔ Resolved: Expo only; wireless preferred if it passes S6 (D-010) | — |
-| Q-INP-2 | Partly resolved: the Expo screen is always visible from the box (sometimes out of reach). Still open: which actions and how many buttons (settle with the BT prototype) | M3 |
-| Q-INP-3 | Is there mains power (an outlet or USB) at the button location? Is Ethernet nearby (for a PoE/Ethernet box)? | M3 |
+| ~~Q-INP-2~~ | Parked with physical input (D-016) | — |
+| ~~Q-INP-3~~ | Parked with physical input (D-016) | — |
 | ~~Q-LBL-1~~ | ✔ Resolved: Moon KDS takes over label printing; Square stops printing to the Star (D-014) | — |
 | Q-CUS | Customer status board / SMS wanted? | M6 |
 | Q-HW | Existing tablets, bump bars? | M5 |
 
 ---
 
-## 12. Decision log
+## 13. Decision log
 
 | Date | ID | Decision | Rationale |
 |---|---|---|---|
@@ -705,16 +713,17 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | 2026-11-01 | D-007 | Custom formatting rules (FMT) and physical button input (INP) are P0 requirements | Owner direction |
 | 2026-11-01 | D-008 | **Kotlin** (Jetpack Compose UI + shared pure-Kotlin core, Ktor cloud) | Owner has no language preference; Kotlin has no gaps against the requirements (§7.5) |
 | 2026-11-01 | D-009 | Day-one formatting presets: **milk types and espresso types** | Owner input |
-| 2026-11-01 | D-010 | Physical buttons on the **Expo tablet only** to start. Wireless preferred for placement at the bar, **if** it passes the S6 reliability spike; recommended design is an ESP32 Wi-Fi box with acknowledged presses | Owner input; robustness first |
+| 2026-11-01 | D-010 | Physical buttons on the **Expo tablet only** to start. Wireless preferred for placement at the bar, **if** it passes the S6 reliability spike; recommended design is an ESP32 Wi-Fi box with acknowledged presses. **Parked by D-016.** | Owner input; robustness first |
 | 2026-12-27 | D-011 | **Moon KDS handles all routing** (Q-ING-1). For Moon KDS, Square sends every ticket to the ingest tablets only (Fresh's own printer stations stay while it runs as a backup, D-012). Routing is set and handled on the **master KDS tablet**, and exposed to the web so it can be viewed and changed remotely through the cloud (FR-RTE-09..12). Square-routed mode (FR-RTE-08) is dropped | Owner decision (Ming) |
 | 2026-12-27 | D-012 | **Fresh KDS keeps running in parallel, for now, in the background only** (Q-ING-3). It stays as a backup that no one bumps; staff bump only Moon KDS. The Square printer stations Fresh uses stay alongside the Moon KDS ingest stations, so the M0 spikes and the M5 pilot run next to it | Owner decision (Ming): "Fresh will still run, but only in the background without any people bumping it." |
 | 2026-12-27 | D-013 | **Paper is the fallback** when both the printer path and the API path are down (Q-OFF-1). Manual entry (FR-ORD-07) is deferred | Owner decision (Ming): "Yeah, paper is fine as a fallback. There's no issue with that." |
-| 2026-12-27 | D-014 | **Moon KDS takes over label printing** (Q-LBL-1). It prints straight to the Star from a tablet (§4.10.2), and Square stops printing to the Star. FR-LBL-* become committed scope | Owner decision (Ming): "I would prefer if MoonKDS takes over the ticket printing." (voice transcription; given in answer to Q-LBL-1) |
+| 2026-12-27 | D-014 | **Moon KDS takes over label printing** (Q-LBL-1). It prints straight to the Star from a tablet (§4.9.2), and Square stops printing to the Star. FR-LBL-* become committed scope | Owner decision (Ming): "I would prefer if MoonKDS takes over the ticket printing." (voice transcription; given in answer to Q-LBL-1) |
 | 2026-12-27 | D-015 | **Expo and Barback are the two ingest tablets** (Q-ING-2). They are the only Moon KDS tablets that receive orders from the Square Terminal (as printer stations), and they share every order with the other tablets over LAN sync. They are on **different power outlets**, so one outlet failing can't take out both |  Owner decision (Ming): "Expo and Barback are the two tablets that should get all the orders from the Square Terminal." |
+| 2026-12-27 | D-016 | **Physical buttons are out of scope for the MVP and parked as a future consideration** (§11.1), with no commitment to build them later. This parks the INP part of D-007 and all of D-010; touch is the only input | Owner decision (Ming) |
 
 ---
 
-## 13. Revision history
+## 14. Revision history
 | Rev | Date | Notes |
 |---|---|---|
 | 0.1 | 2026-10-30 | First draft: requirements skeleton, failure modes, proposed architecture |
@@ -729,3 +738,4 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | 0.10 | 2026-12-27 | Resolved Q-OFF-1 (D-013: paper fallback; manual entry deferred) and Q-LBL-1 (D-014: Moon KDS takes over label printing; Square stops printing to the Star) |
 | 0.11 | 2026-12-27 | Resolved Q-ING-2 (D-015): Expo and Barback are the two ingest tablets. Updated A-06 and the §7.1 diagram labels |
 | 0.12 | 2026-12-27 | Q-ING-2 follow-up: Expo and Barback confirmed on different power outlets (D-015) |
+| 0.13 | 2026-12-27 | Physical buttons parked (D-016): moved the INP requirements and button trade-off from §4.9 to a new §11 Future considerations; FR-UI-12, S6, Q-INP-2/3, the button hardware row and the input module are parked, and buttons are removed from M3. §4.10 is renumbered §4.9; later sections shift by one |
