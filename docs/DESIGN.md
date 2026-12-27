@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.10 |
+| **Status** | DRAFT, revision 0.11 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -124,7 +124,7 @@ and which annoy you?
 | A-05 | **One register (the Terminal), no online orders.** Every order is in person on the Terminal | ✔ confirmed (2026-12-26) |
 | A-08 | Today, kitchen tickets and labels fire **only after the customer pays and tips**, which adds delay before the bar sees an order (see §4.10.1) | ✔ confirmed (2026-12-26) |
 | A-09 | Drink labels print on a **Star Micronics Wi-Fi label printer** (model unknown) that sometimes takes **5–10 s** to print. Fresh KDS tablets on Square printer profiles get tickets more reliably | ✔ reported (2026-12-26); model ❓ |
-| A-06 | Stations: Espresso/Hot bar, Cold bar, Food/Pastry, Expo/Handoff | ❓ |
+| A-06 | Stations: Espresso/Hot bar, Cold bar, Food/Pastry, **Barback**, Expo/Handoff. Expo and Barback are the ingest tablets (D-015) | ❓ (full list) |
 | A-07 | Staff are not technical, so setup and recovery must be guided and run from the tablets | ✔ assumed |
 
 ---
@@ -448,7 +448,7 @@ It covers far more outages than any software fallback and helps Square's own pay
   │   └─────────────────┘            ▼                   ▼                 │
   │                         ┌────────────────┐   ┌────────────────┐        │
   │                         │ Ingest tablet 1│   │ Ingest tablet 2│        │
-  │                         │ (e.g. Expo)    │   │ (e.g. Hot bar) │        │
+  │                         │ (Expo)         │   │ (Barback)      │        │
   │                         │ printer emu +  │   │ printer emu +  │        │
   │                         │ parser/OCR     │   │ parser/OCR     │        │
   │                         └───────┬────────┘   └───────┬────────┘        │
@@ -673,7 +673,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | Q-A-01..06 | Confirm shop assumptions (§3) | Sizing, routing |
 | ~~Q-OFF-1~~ | ✔ Resolved: paper fallback (D-013) | — |
 | ~~Q-ING-1~~ | ✔ Resolved: Moon KDS handles all routing, owned by the master tablet and editable remotely via the cloud (D-011) | — |
-| Q-ING-2 | Which tablets are ingest tablets? (e.g. Expo + one bar tablet, on different power circuits) | M3 |
+| ~~Q-ING-2~~ | ✔ Resolved: Expo and Barback are the two ingest tablets (D-015). Still to check: that they're on different power outlets | — |
 | ~~Q-ING-3~~ | ✔ Resolved: Fresh KDS keeps running in the background as a backup, with no staff bumping it; staff bump only Moon KDS (D-012) | — |
 | Q-LEGAL-1 | Square ToS check on printer emulation, **especially if production relies on the "Fresh KDS" entry** (it carries a third party's name in the Square UI). Decide after S1 shows which formats are viable | Pilot |
 | Q-PART-1 | Ask Square Developer Relations whether a KDS can join the same partner printer/KDS integration Fresh uses (the legitimate route to a structured LAN feed) | M0, in parallel |
@@ -710,6 +710,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | 2026-12-27 | D-012 | **Fresh KDS keeps running in parallel, for now, in the background only** (Q-ING-3). It stays as a backup that no one bumps; staff bump only Moon KDS. The Square printer stations Fresh uses stay alongside the Moon KDS ingest stations, so the M0 spikes and the M5 pilot run next to it | Owner decision (Ming): "Fresh will still run, but only in the background without any people bumping it." |
 | 2026-12-27 | D-013 | **Paper is the fallback** when both the printer path and the API path are down (Q-OFF-1). Manual entry (FR-ORD-07) is deferred | Owner decision (Ming): "Yeah, paper is fine as a fallback. There's no issue with that." |
 | 2026-12-27 | D-014 | **Moon KDS takes over label printing** (Q-LBL-1). It prints straight to the Star from a tablet (§4.10.2), and Square stops printing to the Star. FR-LBL-* become committed scope | Owner decision (Ming): "I would prefer if MoonKDS takes over the ticket printing." (voice transcription; given in answer to Q-LBL-1) |
+| 2026-12-27 | D-015 | **Expo and Barback are the two ingest tablets** (Q-ING-2). They are the only Moon KDS tablets that receive orders from the Square Terminal (as printer stations), and they share every order with the other tablets over LAN sync | Owner decision (Ming): "Expo and Barback are the two tablets that should get all the orders from the Square Terminal." |
 
 ---
 
@@ -726,3 +727,4 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | 0.8 | 2026-12-27 | Resolved Q-ING-1 (D-011): Moon KDS handles all routing. Added FR-RTE-09..12 (master tablet owns routing; remote view and change via the cloud with pending/applied/rejected status, history and rollback; offline queueing). Dropped FR-RTE-08 |
 | 0.9 | 2026-12-27 | Resolved Q-ING-3 (D-012): Fresh KDS keeps running in the background as an unbumped backup; staff bump only Moon KDS. Updated D-011 wording and the M5 pilot to match |
 | 0.10 | 2026-12-27 | Resolved Q-OFF-1 (D-013: paper fallback; manual entry deferred) and Q-LBL-1 (D-014: Moon KDS takes over label printing; Square stops printing to the Star) |
+| 0.11 | 2026-12-27 | Resolved Q-ING-2 (D-015): Expo and Barback are the two ingest tablets. Updated A-06 and the §7.1 diagram labels |
