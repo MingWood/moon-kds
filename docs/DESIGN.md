@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.27 |
+| **Status** | DRAFT, revision 0.28 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -110,7 +110,12 @@ option to show open (unpaid) checks.
    **and** the structured, recoverable data of the API. Fresh makes you pick one.
 3. Peer-to-peer replication, so no single tablet or cloud is a point of failure.
 
-✔ **Q-BENCH-1 resolved (2026-12-27, not exhaustive):** Fresh runs in the background as a backup (D-012). Features the shop **relies on daily**, all P0 and marked in §4: category-based routing (FR-RTE-01); ticket colours turning yellow then red after times set **per category** (FR-UI-02); a new-ticket sound only at the right station's tablet (FR-UI-08); recalling an order (FR-UI-04); panning and zooming the queue, sorted by arrival time (FR-UI-15); and **item-level check-off**, where Expo checks off items as they come out and the ticket clears only when every item is done (FR-UI-03, FR-UI-16). **Not used today:** any statistics features, so the dashboard stats (FR-STA-03..05) stay P1 or lower. No dislikes given yet; add them here as they come up.
+✔ **Q-BENCH-1 resolved (2026-12-27, not exhaustive):** Fresh runs in the background as a backup (D-012). Features the shop **relies on daily**, all P0 and marked in §4: category-based routing (FR-RTE-01); ticket colours turning yellow then red after times set **per category** (FR-UI-02); a new-ticket sound only at the right station's tablet (FR-UI-08); recalling an order (FR-UI-04); panning and zooming the queue, sorted by arrival time (FR-UI-15); and **item-level check-off**, where Expo checks off items as they come out and the ticket clears only when every item is done (FR-UI-03, FR-UI-16). **Not used today:** any statistics features, so the dashboard stats (FR-STA-03..05) stay P1 or lower. **Pain points with Fresh** (each now has a requirement):
+- Few tickets fit on screen, and there's no way to tell how many are off to the side → FR-UI-17, FR-UI-18.
+- Unreliable: items sometimes missing on one tablet but shown on the others, from connection issues or glitches with no visible cause → FR-UI-19, plus the peer-to-peer sync design (§7.2, D-020).
+- Text is sometimes small, and tickets carry information nobody needs → FR-UI-20.
+- Routing is managed on the Square side, so fixing a misroute mid-service means taking the Terminal away from customers → FR-RTE-13 (and D-011: routing lives in Moon KDS).
+- Clearing items needs precise taps → FR-UI-21. This is why physical buttons were first considered; better touch targets are the chosen fix (D-016).
 
 ---
 
@@ -167,6 +172,7 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 | FR-RTE-10 | **Routing exposed to the web:** the master tablet mirrors its current routing rules to the cloud, so they can be **viewed and changed remotely** from the web dashboard. A remote change goes cloud → relay → master tablet, which validates it, applies it and publishes it as the next routing version. The dashboard shows whether each change is *pending*, *applied* (with version) or *rejected* (with reason), plus the change history (who, when, before/after) | P0 | ✘ | Decided (D-011) |
 | FR-RTE-11 | **Remote change safety:** remote edits need dashboard login (owner/admin role). Conflicting edits are resolved by the master in arrival order against the version they were based on (a stale edit is rejected and shown, never silently merged). Any routing version can be rolled back from the tablet or the web | P0 | ✘ | Draft |
 | FR-RTE-12 | **Offline behaviour:** while the shop or the master is offline, remote edits queue in the cloud as *pending* and apply when the master reconnects. Routing on the floor never waits on the cloud | P0 | ✘ | Draft |
+| FR-RTE-13 | **Fix routing mid-service without the Terminal:** from any tablet, staff can move a misrouted item or ticket to another station in two taps, and the owner can fix the rule itself on the master tablet or from Moonbase, effective within seconds. Nothing is ever changed on the Square Terminal, which stays free for taking orders. **Fixes a Fresh pain point (Q-BENCH-1).** | P0 | ✘ | Draft |
 
 ### 4.3 Display & interaction (UI)
 | ID | Requirement | Pri | Fresh | Status |
@@ -187,6 +193,11 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 | FR-UI-14 | Dark theme by default, large touch targets (≥ 48 dp, ideally 64 dp), readable from 1.5 m | P0 | ✔ | Draft |
 | FR-UI-15 | **Pan and zoom the queue:** staff can scroll (pan) through every open order in the station's queue and pinch to zoom out to see more tickets at once or in to read one. Orders are always sorted **by the time they came in, oldest first**. A recalled order goes back to its original place in that order. **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
 | FR-UI-16 | **Item-level check-off at Expo:** Expo checks off individual items as they come out (e.g. the food when it arrives), and items bumped at a prep station show as ready on Expo. The **whole ticket clears only when every item in the order is checked off**, which happens automatically on the last item. Bumping the whole ticket early asks for confirmation. Checked items stay visible (struck through) until the ticket clears, and any check-off can be undone. **Used daily in Fresh (Q-BENCH-1).** | P0 | ✔ | Draft |
+| FR-UI-17 | **Dense ticket layout:** tickets size to their content (a one-drink ticket is short), so many more fit on screen than in Fresh. Ticket width, text size and density are adjustable per station, and the default must show at least 8 typical tickets on an 11" tablet. **Fixes a Fresh pain point (Q-BENCH-1).** | P0 | ~ | Draft |
+| FR-UI-18 | **Off-screen counter:** whenever tickets are off screen, a large badge on that edge shows **how many** (e.g. "+12 →") and the age of the oldest one hidden, coloured by the same yellow/red thresholds. Tapping it scrolls there. **Fixes a Fresh pain point (Q-BENCH-1).** | P0 | ✘ | Draft |
+| FR-UI-19 | **"Why isn't this here?" diagnostics:** on any tablet, staff can look up an order and see where each item was routed and why (the rule that matched), and which tablets have it. Every tablet continuously compares its copy with its peers; if it is behind or differs, it says so on screen ("missing 3 updates from Expo, catching up") instead of silently showing less. Connection problems and routing causes are named in plain words. **Fixes a Fresh pain point (Q-BENCH-1).** | P0 | ✘ | Draft |
+| FR-UI-20 | **Choose what a ticket shows:** per station, hide fields nobody uses (e.g. POS device name, ticket headers, unused order details) and set the text size, so the important lines are large. The same applies to anything Moon KDS prints (labels, FR-LBL-01). **Fixes a Fresh pain point (Q-BENCH-1).** | P0 | ~ | Draft |
+| FR-UI-21 | **Forgiving taps:** the whole item row, full width and at least 64 dp tall, is the tap target for checking off an item, and the whole ticket header for the ticket. No small checkboxes or precise taps. Every check-off shows a short undo (FR-UI-04). This is the chosen alternative to physical buttons (D-016). **Fixes a Fresh pain point (Q-BENCH-1).** | P0 | ~ | Draft |
 
 ### 4.4 Cross-device sync (SYN)
 | ID | Requirement | Pri | Fresh | Status |
@@ -748,7 +759,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 
 | ID | Question | Blocks |
 |---|---|---|
-| ~~Q-BENCH-1~~ | ✔ Resolved: daily-use features recorded in §2.3 and §4 (FR-UI-15/16 added); no stats used today; no dislikes given yet | — |
+| ~~Q-BENCH-1~~ | ✔ Resolved: daily-use features and pain points recorded in §2.3 and §4 (FR-UI-15..21, FR-RTE-13 added); no stats used today | — |
 | Q-A-01..06 | Confirm shop assumptions (§3) | Sizing, routing |
 | ~~Q-OFF-1~~ | ✔ Resolved: paper fallback (D-013) | — |
 | ~~Q-ING-1~~ | ✔ Resolved: Moon KDS handles all routing, owned by the master tablet and editable remotely via the cloud (D-011) | — |
@@ -834,3 +845,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.25 | 2026-12-27 | Deferred Q-LEGAL-1 and Q-PART-1 to a later phase (D-023) |
 | 0.26 | 2026-12-27 | Confirmed A-04 (peak volume guess is fine for now) and A-06: the stations are Espresso, Slow Bar, Slow Bar Barback, Food, Barback and Expo. Updated §1 |
 | 0.27 | 2026-12-27 | Resolved Q-BENCH-1: recorded the Fresh features used daily. FR-UI-02 thresholds now per category; FR-UI-08 chime only on the receiving station's tablets; added FR-UI-15 (pan/zoom queue sorted by arrival) and FR-UI-16 (Expo item-level check-off, ticket clears when every item is done) |
+| 0.28 | 2026-12-27 | Q-BENCH-1 pain points with Fresh: added FR-UI-17 (dense layout), FR-UI-18 (off-screen counter), FR-UI-19 (missing-item diagnostics), FR-UI-20 (choose fields and text size), FR-UI-21 (forgiving taps) and FR-RTE-13 (fix routing mid-service without the Terminal) |
