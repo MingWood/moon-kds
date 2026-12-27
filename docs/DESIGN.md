@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.14 |
+| **Status** | DRAFT, revision 0.15 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-27 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -205,7 +205,7 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 | ID | Requirement | Pri | Fresh | Status |
 |---|---|---|---|---|
 | FR-STA-01 | Record a timestamp for every lifecycle event (received, displayed, started, item bumped, station bumped, expo bumped, recalled) | P0 | ✔ | Draft |
-| FR-STA-02 | Events are kept on the devices while offline and uploaded once connectivity returns, **with no loss** | P0 | ? | Draft |
+| FR-STA-02 | Events are kept on the devices while offline and uploaded once connectivity returns, **with no loss** (the full rules are NFR-REL-07) | P0 | ? | Draft |
 | FR-STA-03 | Web dashboard: average and p90 ticket time by station, hour and day; orders per hour; item mix; slowest items | P1 | ✔ | Draft |
 | FR-STA-04 | Export to CSV | P2 | ✔ | Draft |
 | FR-STA-05 | Live view of current queue depth and ticket ages from anywhere (owner on phone) | P2 | ? | Draft |
@@ -307,6 +307,7 @@ Ming's note: the Moon KDS tablets will probably send that periodic ping themselv
 | NFR-REL-04 | App crash or reboot: back to the same screen and state in under 10 s | Required |
 | NFR-REL-05 | Cloud outage: same behaviour as an internet outage; the shop never depends on our cloud being up | Required |
 | NFR-REL-06 | Clock skew between tablets must not corrupt ordering or stats (use a hybrid logical clock) | Required |
+| NFR-REL-07 | **No order history lost across a cloud or internet outage.** When the cloud comes back, it ends up with the complete history of the outage: every order, item and lifecycle event, with its original timestamps. Specifically: **(a)** every tablet keeps every event locally and deletes none until the cloud has acknowledged it, so any one surviving tablet is enough to restore the history; **(b)** on reconnect, upload resumes from the cloud's version vector, is idempotent on `event_id`, and is retried until acknowledged; **(c)** the cloud also pulls Square's orders for the outage window, so orders that never reached a tablet still appear in the history (marked as Square-only); **(d)** local storage holds at least **30 days** of events with the cloud unreachable, and the app warns staff and the owner well before that fills; **(e)** removing customer names and phone numbers (NFR-SEC-03) clears only those fields and never deletes the order record; **(f)** the dashboard shows "history complete up to *time*" and marks any gap still being filled | Required |
 | NFR-PERF-01 | UI interaction latency under 100 ms; 60 fps scrolling with 50+ open tickets | Target |
 | NFR-PERF-02 | Order showing on screen within 3 s p95 while online (FR-ORD-02); sync within 500 ms p95 on LAN (FR-SYN-01) | Target |
 | NFR-SEC-01 | All LAN traffic authenticated (per-device keys issued at pairing) and encrypted (TLS or Noise) | Required |
@@ -595,9 +596,9 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | M1 | `core-model` + `core-sync`: event log, HLC, reducers, LAN sync between emulators | Property tests: random event orders converge |
 | M2 | Single-station KDS UI fed by the **printer path** (ingest + parse/OCR), plus the API poll for reconciliation | Orders on screen < 2 s; bump/recall; reconciliation fixes injected parse errors |
 | M3 | Multi-station routing, expo, multi-tablet LAN sync, failover, **formatting rules editor (FMT P0)** | Chaos test: kill/rejoin tablets, Wi-Fi off/on; a full rush shift run |
-| M4 | Cloud: webhook ingest, relay, stats upload, minimal dashboard | Offline buffer replays with no loss |
+| M4 | Cloud: webhook ingest, relay, stats upload, minimal dashboard | Offline buffer replays with no loss: after a simulated multi-day cloud outage, the cloud's order history matches the tablets' and Square's exactly (NFR-REL-07) |
 | M5 | Pilot in the shop, with Fresh KDS still running unbumped in the background as a backup (D-012); fix what the bar finds | 2 weeks with no lost tickets (cross-check against Fresh's ticket list) |
-| M6 | Parity extras: all-day counts, customer board, SMS, bump bar, reports | Fresh parity matrix fully green for P1 |
+| M6 | Parity extras: all-day counts, customer board, SMS, reports | Fresh parity matrix fully green for P1 |
 
 ---
 
@@ -606,6 +607,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
   duplicate deliveries and reboots; check that every device converges and no event is lost.
 - **Property-based tests** on reducers (event order independence where required).
 - **Square sandbox** integration tests; recorded webhook fixtures.
+- **Outage replay test (NFR-REL-07):** run the shop simulation for several simulated days with the cloud unreachable, reboot and replace tablets during that time, then reconnect; the cloud's order history must match the union of the tablets' logs and Square's orders, with nothing missing or duplicated.
 - **Chaos drills on real hardware** before the pilot: pull router power mid-rush simulation, kill the app, airplane-mode a tablet.
 - **Performance test:** synthetic 150 orders/hour for 3 h on the cheapest target tablet.
 
@@ -740,3 +742,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.12 | 2026-12-27 | Q-ING-2 follow-up: Expo and Barback confirmed on different power outlets (D-015) |
 | 0.13 | 2026-12-27 | Physical buttons parked (D-016): moved the INP requirements and button trade-off from §4.9 to a new §11 Future considerations; FR-UI-12, S6, Q-INP-2/3, the button hardware row and the input module are parked, and buttons are removed from M3. §4.10 is renumbered §4.9; later sections shift by one |
 | 0.14 | 2026-12-27 | Naming convention: "Barback" is the one name for the second ingest tablet (A-06) |
+| 0.15 | 2026-12-27 | Added NFR-REL-07: no order history lost across a cloud or internet outage (keep every event until the cloud acks, resumable idempotent upload, Square back-fill for the outage window, 30 days of local storage, history-complete marker). Added the outage replay test and tightened the M4 exit criterion. Removed the parked bump bar from M6 |
