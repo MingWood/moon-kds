@@ -121,7 +121,7 @@ and which annoy you?
 |---|---|---|
 | A-01 | **Exactly 1 Square Terminal** running Square Point of Sale | ✔ confirmed |
 | A-02 | **8 Android tablets today; the count will change.** The design must handle adding or removing tablets without Square-side changes (FR-RTE-07) | ✔ confirmed |
-| A-03 | One shop Wi-Fi network (one router or AP), with clients allowed to see each other (no "AP isolation") | ❓ |
+| A-03 | One shop Wi-Fi network on the **UniFi Dream gateway** (D-022), with clients allowed to see each other (client device isolation off) | ✔ network known; SSID settings to check in M0 |
 | A-04 | Peak volume of about 60–120 orders per hour, 1–8 items per order | ❓ |
 | A-05 | **One register (the Terminal), no online orders.** Every order is in person on the Terminal | ✔ confirmed (2026-12-26) |
 | A-08 | Today, kitchen tickets and labels fire **only after the customer pays and tips**, which adds delay before the bar sees an order (see §4.9.1) | ✔ confirmed (2026-12-26) |
