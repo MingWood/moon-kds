@@ -90,14 +90,14 @@ class Responder:
 
 # ---------------------------------------------------------------- TCP printer port
 def save_job(out: Path, peer: str, port: int, data: bytes, asked: list[str], etbs: int = 0) -> None:
-    base = out / f"{stamp()}_{peer.replace(':', '-')}_tcp{port}"
-    base.with_suffix(".bin").write_bytes(data)
-    base.with_suffix(".hex").write_text(hexdump(data))
+    base = out / f"{stamp()}_{peer.replace(':', '-').replace('.', '-')}_tcp{port}"
+    Path(str(base) + ".bin").write_bytes(data)
+    Path(str(base) + ".hex").write_text(hexdump(data))
     rep = decode(data)
     head = [f"Capture from {peer} on TCP {port}, {len(data)} bytes",
             "Status questions answered: " + (", ".join(sorted(set(asked))) or "none"),
             f"Star end-of-block marks (ETB) seen: {etbs}", ""]
-    base.with_suffix(".txt").write_text("\n".join(head) + rep.summary() + "\n")
+    Path(str(base) + ".txt").write_text("\n".join(head) + rep.summary() + "\n")
     for k, img in enumerate(rep.images, 1):
         base.with_name(base.name + f"_img{k}.png").write_bytes(image_to_png(img))
     log(f"Saved {base.name}.*  ->  {rep.verdict}")
