@@ -33,6 +33,7 @@ class Projection(private val initialConfig: Config = Config()) {
                 byOrder.getOrPut(p.order) { ArrayList() }.add(event)
                 refold(p.order)
             }
+            is Payload.Unknown -> Unit // newer event type: kept in the log, not shown
         }
         return true
     }
