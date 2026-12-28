@@ -80,4 +80,11 @@ sealed interface Payload {
      * The latest by HLC wins. Each order is routed with the config in effect when it first arrived.
      */
     data class ConfigChanged(val version: Long, val config: Config) : Payload
+
+    /**
+     * An event type this software version doesn't know (written by a newer tablet).
+     * It is stored and forwarded unchanged, so sync never stalls on it, and ignored by the fold.
+     * [json] is the payload exactly as received.
+     */
+    data class Unknown(val type: String, val json: String) : Payload
 }
