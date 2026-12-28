@@ -169,6 +169,7 @@ def serve_tcp(port: int, out: Path, responder: Responder, idle: float) -> None:
 
 # ---------------------------------------------------------------- discovery sniffers
 STAR_MODEL = {"full": "TSP143IIILAN", "answer": True}
+SHOW_MDNS = {"on": False}
 
 
 def serve_udp(port: int, out: Path, mcast: str | None = None, label: str = "") -> None:
@@ -198,7 +199,10 @@ def serve_udp(port: int, out: Path, mcast: str | None = None, label: str = "") -
             f.write(f"{dt.datetime.now().isoformat()} from {addr[0]}:{addr[1]} {len(data)} bytes {' '.join(names)}\n")
             f.write(hexdump(data) + "\n")
         if port == 5353:
-            log(f"mDNS from {addr[0]}: {', '.join(sorted(set(names)))[:200]}")
+            # mDNS is noisy (Macs, TVs). Show it only with --show-mdns or if it looks printer- or Square-related.
+            text = " ".join(names).lower()
+            if SHOW_MDNS["on"] or any(k in text for k in ("star", "square", "pdl-datastream", "escpos", "epos")):
+                log(f"mDNS from {addr[0]}: {', '.join(sorted(set(names)))[:200]}")
         elif port == 22222 and STAR_MODEL["answer"] and star.is_query(data):
             ip = star.local_ip_for(addr[0])
             if ip is None:
@@ -294,6 +298,7 @@ def main() -> None:
     ap.add_argument("--idle", type=float, default=3.0, help="seconds of silence that end a job (default: 3)")
     ap.add_argument("--no-discovery", action="store_true", help="don't watch for printer discovery packets")
     ap.add_argument("--star-model", default="TSP143IIILAN", help="Star model to announce (default: TSP143IIILAN)")
+    ap.add_argument("--show-mdns", action="store_true", help="print every mDNS packet (always saved to the log file)")
     ap.add_argument("--no-star-reply", action="store_true", help="only log Star discovery, don't answer it")
     a = ap.parse_args()
 
@@ -307,6 +312,7 @@ def main() -> None:
         return
 
     STAR_MODEL["full"], STAR_MODEL["answer"] = a.star_model, not a.no_star_reply
+    SHOW_MDNS["on"] = a.show_mdns
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     log("Moon KDS printer-capture tool. Press Ctrl+C to stop.")
     log("This computer's addresses: " + (", ".join(local_ips()) or "unknown") + "  (give Square one of these)")
@@ -320,6 +326,7 @@ def main() -> None:
             threads.append(threading.Thread(target=serve_udp, args=(port, out, mc, label), daemon=True))
     for t in threads:
         t.start()
+    log("Ready. Now open the printer search on the Square Terminal (other mDNS chatter is saved, not shown).")
     try:
         threading.Event().wait()
     except KeyboardInterrupt:
