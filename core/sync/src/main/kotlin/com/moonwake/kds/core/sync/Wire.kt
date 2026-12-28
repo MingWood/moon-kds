@@ -133,6 +133,9 @@ object Wire {
         is Payload.ItemMoved -> buildJsonObject {
             put("t", "item_moved"); put("order", p.order.value); put("line", p.line.value); put("to", p.to.value)
         }
+        is Payload.NumberAssigned -> buildJsonObject {
+            put("t", "number_assigned"); put("order", p.order.value); put("day", p.day); put("number", p.number)
+        }
         is Payload.ConfigChanged -> buildJsonObject { put("t", "config_changed"); put("version", p.version); put("config", configJson(p.config)) }
         is Payload.Unknown -> json.parseToJsonElement(p.json).jsonObject
     }
@@ -159,6 +162,7 @@ object Wire {
             "item_unchecked" -> Payload.ItemUnchecked(order(), line())
             "ticket_cleared" -> Payload.TicketCleared(order())
             "item_moved" -> Payload.ItemMoved(order(), line(), StationId(o.str("to")))
+            "number_assigned" -> Payload.NumberAssigned(order(), o.str("day"), o.getValue("number").jsonPrimitive.int)
             "config_changed" -> Payload.ConfigChanged(o.getValue("version").jsonPrimitive.long, config(o.getValue("config").jsonObject))
             else -> Payload.Unknown(t, raw ?: json.encodeToString(JsonElement.serializer(), o))
         }

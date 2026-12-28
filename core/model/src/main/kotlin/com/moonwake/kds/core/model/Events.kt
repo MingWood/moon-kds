@@ -82,6 +82,15 @@ sealed interface Payload {
     data class ConfigChanged(val version: Long, val config: Config) : Payload
 
     /**
+     * A display number (#1-#999, per shop day) for an order (FR-ORD-13, D-027). Square prints none.
+     * The tablet that first ingested the order claims the next free number; claims sync like any
+     * event. If two orders claim the same number on the same [day], or one order gets two claims,
+     * the claim with the earlier HLC wins and the loser is numbered again ([DisplayNumbers]).
+     * Not [ForOrder]: it never changes the order's folded state, only its label.
+     */
+    data class NumberAssigned(val order: OrderKey, val day: String, val number: Int) : Payload
+
+    /**
      * An event type this software version doesn't know (written by a newer tablet).
      * It is stored and forwarded unchanged, so sync never stalls on it, and ignored by the fold.
      * [json] is the payload exactly as received.
