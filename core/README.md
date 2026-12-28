@@ -7,6 +7,7 @@ Pure Kotlin, no Android or server APIs, so the same code runs on the tablets and
 | `core:model` | IDs (UUIDv7 event ids), hybrid logical clock, events, version vectors, routing and formatting config |
 | `core:state` | Folds an order's events into what every tablet shows: routing, bumps, Expo check-off, explicit clear, moves, timers, labels |
 | `core:ingest` | Printer path: decodes the Star line-mode text Square sends to a Fresh KDS unit, parses kitchen tickets (items, modifiers, notes, FOR HERE / TO GO sections), derives the order key both ingest tablets agree on (D-027), and builds `OrderReceived` events. Tested on real captured tickets |
+| `core:printer` | Fresh KDS printer emulation for the ingest tablets (D-026): answers Square's Star printer search as Fresh KDS, greets and answers status like Fresh, splits the print stream into tickets on Star's document markers, and hands each ticket on. Plain `java.net`, which Android supports |
 | `core:sync` | Event log interface and in-memory reference, the peer-to-peer sync protocol (`Replica`), and the shop simulation tests |
 
 ## Run the tests
@@ -24,4 +25,4 @@ Pure Kotlin, no Android or server APIs, so the same code runs on the tablets and
 
 ## Not yet built
 
-SQLite-backed log, the WebSocket transport (mTLS, mDNS), cloud upload with acks, and the printer emulator that receives tickets. The `EventLog` interface is what the SQLite version will implement.
+SQLite-backed log, the WebSocket transport (mTLS, mDNS), and cloud upload with acks. The printer emulator has run against test sockets only, not yet against the Square Terminal. The `EventLog` interface is what the SQLite version will implement.
