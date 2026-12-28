@@ -194,8 +194,8 @@ class FreshTicket(unittest.TestCase):
     def test_parse(self):
         import ticket
         t = ticket.parse(self.data)
-        self.assertEqual((t.customer, t.date, t.time, t.fulfilment),
-                         ("Ming", "December 27, 2026", "10:48:48 PM", "TO GO"))
+        self.assertEqual((t.customer, t.date, t.time, t.fulfilments),
+                         ("Ming", "December 27, 2026", "10:48:48 PM", ["TO GO"]))
         self.assertEqual([(i.qty, i.name) for i in t.items], [
             (1, "Hummus Roasted Tomato Toast"), (1, "Egg Sando"),
             (1, "CryoMilk Cortado"), (1, "Cardamom Orange Latte")])
@@ -205,6 +205,25 @@ class FreshTicket(unittest.TestCase):
         self.assertEqual(t.items[3].notes, ["some custom notess"])
         self.assertEqual(t.footer, ["tesdt", "Square Register 0273"])
         self.assertEqual(t.unparsed, [])
+
+    def test_mixed_for_here_and_to_go(self):
+        import ticket
+        t = ticket.parse((HERE / "tests" / "fixtures" / "fresh_kitchen_ticket_2_mixed.bin").read_bytes())
+        self.assertEqual(t.fulfilments, ["FOR HERE", "TO GO"])
+        self.assertEqual([(i.qty, i.name, i.fulfilment) for i in t.items],
+                         [(2, "CryoMilk Cortado", "FOR HERE"), (1, "Matcha Latte", "TO GO")])
+        self.assertEqual(t.items[0].modifiers, ["Hot"])
+        self.assertEqual(t.items[1].modifiers, ["Extra Hot", "Honey (20g)", "Apple  (1/2 Dose) (11g)", "Personal cup"])
+        self.assertEqual(t.unparsed, [])
+
+    def test_modifier_wrapping(self):
+        import ticket
+        W = ticket._wrapped
+        self.assertFalse(W("     [Oat]", "Hot", "Oat Hot", None), "would have fitted, so it's a new modifier")
+        self.assertTrue(W("     Apple  (1/2", "Dose) (11g)", "Apple  (1/2 Dose) (11g)", None))
+        self.assertFalse(W("     Add Single shot", "Oat Milk", "Add Single shot Oat Milk", None))
+        self.assertTrue(W("     Add Single shot", "Oat Milk", "Add Single shot Oat Milk",
+                          {"add single shot oat milk"}), "the catalog decides when it's known")
 
     def test_decode_command(self):
         out = subprocess.run([sys.executable, str(HERE / "capture.py"), "decode",

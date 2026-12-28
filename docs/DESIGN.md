@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.35 |
+| **Status** | DRAFT, revision 0.36 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-28 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -52,6 +52,7 @@
 | 2026-12-28 | WS-1 | S1 first result: once the capture tool answered Star discovery and the firmware query, the Terminal listed it as a Star TSP143IIILAN and printed to it. As a Star printer, Square sends tickets as **raster images**. The Fresh KDS model (text, D-019) is next to try |
 | 2026-12-28 | WS-1 | **S1 key result ✅: as a Fresh KDS unit, the Terminal sends tickets as plain text** (Star line-mode commands, no image). Fresh presents itself through Star's LAN search with manufacturer "Fresh", model "KDS" (recorded with `probe.py`); the capture tool now copies it (D-026) |
 | 2026-12-28 | WS-2 | Capture tool decodes Star line mode and parses kitchen tickets into orders (draft parser, `tools/printer-capture/ticket.py`), tested on the first real ticket: customer, time, fulfilment, items, modifiers (highlighted) and notes all read correctly. To port to Kotlin for the ingest tablets |
+| 2026-12-28 | WS-2 | Parser handles mixed FOR HERE / TO GO tickets, quantities and wrapped modifiers (second real ticket). Moon KDS order numbers added (FR-ORD-13, D-027) |
 
 ---
 
@@ -197,6 +198,8 @@ Fresh column: ✔ = Fresh has it, ~ = partial, ✘ = Fresh doesn't have it, ? = 
 | FR-ORD-10 | **Printer path redundancy:** two or more tablets can be ingest printers at once, with duplicate tickets merged into one order | P0 | ✘ | Draft |
 | FR-ORD-11 | **Reconciliation:** when the API path is available, each printer-path ticket is matched to its Square order (by ticket/order number and time). The API data replaces any parse guesses, and missing tickets are back-filled | P0 | ✘ | Draft |
 | FR-ORD-12 | **Parse confidence:** low-confidence parses are shown as is, with a "check ticket" marker, never silently dropped. The raw ticket is kept so staff can view it | P0 | ✘ | Draft |
+| FR-ORD-13 | **Moon KDS order numbers:** Square prints no order number, so Moon KDS gives every order a short number of its own (for example #1 to #999, restarting each business day), shown the same on every tablet and Moonbase. Printed copies of one order are matched by register, time to the second and items, not by number (D-027) | P1 | ✘ | Owner input |
+| FR-ORD-14 | **Ticket layout handled (from S1 captures):** customer name, date, time; several fulfilment sections on one ticket (FOR HERE and TO GO, set per item); quantity; item names Square wraps over several lines; highlighted modifiers, including ones that wrap; notes that wrap; ticket profile and register in the footer. Wrapped modifiers are joined using the Square catalog when available | P0 | ✘ | From captures |
 | FR-ORD-13 | The ingest tablet keeps its printer listener running in a foreground service, so it isn't lost when the screen sleeps or the app is in the background (Fresh's weak spot) | P0 | ✘ | Draft |
 
 ### 4.2 Routing & stations (RTE)
@@ -868,6 +871,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 2026-12-27 | D-024 | **Customer status board and ready texts are not in the first pass**; both are kept as phase two candidates (§11.2) (Q-CUS) | Owner decision (Ming): interesting, not necessary yet |
 | 2026-12-28 | D-025 | **A Samsung Galaxy Tab A11+ is the test tablet and the production Expo tablet**, which makes it an ingest tablet and the routing master. Losing it doesn't stop the shop: Barback keeps ingesting, every tablet keeps routing with the last rules (FR-RTE-09), and the master role moves to another tablet in two taps (FR-RTE-04) | Owner input (Ming) |
 | 2026-12-28 | D-026 | **S1 confirmed D-019: the "Fresh KDS" printer model receives text.** A device that answers Square's Star LAN search (UDP 22222) like Fresh KDS (manufacturer "Fresh", command set "Fresh", model "KDS"), greets with one Star status frame on TCP 9100 and answers status on 9101, is added by Square as a Fresh KDS unit and receives kitchen tickets as Star line-mode text. As a generic Star printer it receives raster images instead. OCR stays a contingency only. Moon KDS's ingest tablets will present themselves this way | S1 capture (Ming and Claude) |
+| 2026-12-28 | D-027 | **Moon KDS assigns order numbers** (FR-ORD-13). Square tickets carry none. The order key that matches printed copies and the API copy is derived from the ticket (register name, date and time to the second, customer, items), so both ingest tablets compute the same key on their own. The short display number is assigned by whichever ingest tablet sees the order first; if two assign the same number at once, the earlier event by HLC keeps it and the other order takes the next free one, so every tablet ends with the same numbers | Owner input (Ming) and S1 captures |
 
 ---
 
@@ -909,3 +913,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.33 | 2026-12-28 | Added §0 Work streams tracker: what is waiting on Ming, seven parallel streams (WS-1..WS-7) and a log |
 | 0.34 | 2026-12-28 | Label printer confirmed as Star mC-Label3 (A-09, §8, S8). Samsung Galaxy Tab A11+ is the test tablet and the master Expo tablet (D-025, §8, S9) |
 | 0.35 | 2026-12-28 | D-026: S1 confirms that the Fresh KDS printer model receives tickets as text; how Fresh presents itself to Square is recorded |
+| 0.36 | 2026-12-28 | FR-ORD-13 (Moon KDS order numbers, D-027) and FR-ORD-14 (ticket layout learned from S1 captures) |
