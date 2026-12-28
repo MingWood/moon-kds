@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moon KDS screen mockups</title>
+<meta name="claude:search" content="Static mockups of a coffee shop kitchen display system's tablet screens, drawn at the tablet's real 1280 by 800 size. Shows a bar station queue with colour-coded ticket timers and milk and espresso tags, an Expo screen with item-level check-off, and a confirm dialog. Each screen is annotated with the requirements it covers and the questions to review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0d0e);--ink:light-dark(#111,#eceef0);--mute:light-dark(#555,#a3a8ae);--line:light-dark(#d9dcdf,#2a2d31);--mint:#b8f5d0;--mintink:light-dark(#0f3d25,#b8f5d0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--mint);color:#0b1f14;padding:40px max(16px,4vw) 32px}
+header div{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Space Grotesk",sans-serif;margin:0 0 12px}
+header p{margin:0;max-width:68ch;font-size:17px}
+main{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw) 64px}
+h2{font:700 28px/1.1 "Space Grotesk",sans-serif;margin:48px 0 8px}
+.lede{color:var(--mute);margin:0 0 16px;max-width:70ch}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+@media(max-width:1000px){.row{grid-template-columns:1fr}}
+.notes{border-top:3px solid var(--ink);padding-top:12px;font-size:15px}
+.notes h3{font:700 15px/1.3 "Space Grotesk",sans-serif;margin:0 0 6px}
+.notes ul{margin:0 0 16px;padding-left:18px}.notes li{margin-bottom:6px}
+.notes code{font-size:13px;background:light-dark(#eef0f2,#1c1f22);padding:1px 5px;border-radius:4px}
+.ask{background:light-dark(#e9fdf1,#12261b);border-left:4px solid #2d9c5e;padding:10px 12px;margin:0 0 16px}
+.frame{width:100%;aspect-ratio:1280/800;position:relative;border-radius:14px;overflow:hidden;box-shadow:0 0 0 10px #1b1d20,0 0 0 11px #3a3d42;margin:11px}
+.frame>.scr{position:absolute;top:0;left:0;width:1280px;height:800px;transform-origin:0 0}
+.size{font-size:13px;color:var(--mute);margin:14px 0 0 11px}
+.foot{margin-top:56px;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:16px}
+
+/* KDS screen vocabulary (fixed dark, as on the tablet) */
+.scr{background:#0e1013;color:#e9ecef;font-family:"Barlow Semi Condensed",Inter,sans-serif;display:flex;flex-direction:column}
+.bar{height:52px;display:flex;align-items:center;gap:22px;padding:0 18px;background:#16191d;border-bottom:1px solid #262a30;font-size:20px;font-weight:600;flex:none}
+.bar .st{font-size:26px;font-weight:700}
+.bar .q{color:#9aa3ad;font-weight:500}
+.bar .sp{flex:1}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#34c37a;margin-right:6px}
+.dot.w{background:#f0b429}
+.bar .net{font-size:17px;font-weight:500;color:#c7cdd4}
+.grid{flex:1;padding:12px 104px 0 12px;column-count:5;column-gap:12px;column-fill:auto;overflow:hidden;min-height:0}
+.grid.x{column-count:4}
+.t{break-inside:avoid;background:#1a1e23;border-radius:10px;margin-bottom:12px;overflow:hidden;border:2px solid transparent}
+.th{display:flex;align-items:baseline;gap:8px;padding:9px 12px;font-weight:700;font-size:22px;min-height:52px;align-items:center}
+.th .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th .tm{font-variant-numeric:tabular-nums;font-size:22px}
+.th small{font-size:15px;font-weight:600;opacity:.85}
+.g .th{background:#1f2a24}.y .th{background:#e0a419;color:#1b1400}.r .th{background:#d8483b;color:#fff}
+.it{display:flex;align-items:center;gap:8px;min-height:64px;padding:8px 12px;border-top:1px solid #262b31;font-size:22px;font-weight:600;line-height:1.15}
+.it .q{font-weight:700;color:#9fd3ff;min-width:26px}
+.it .nm{flex:1}
+.it .md{display:block;font-size:17px;font-weight:500;color:#aab3bd;margin-top:2px}
+.it.done{color:#69727c;text-decoration:line-through;text-decoration-thickness:2px}
+.it.done .pill{opacity:.45}
+.pill{display:inline-block;font:700 14px/1 Inter,sans-serif;letter-spacing:.02em;padding:5px 8px;border-radius:6px;margin:3px 4px 0 0;color:#fff;text-decoration:none;vertical-align:middle}
+.decaf{background:#7c4dff}.dark{background:#5b3a29}.oat{background:#c77a12}.alm{background:#2e8b57}.whole{background:#4b5563}.hot{background:#b42318}.alg{background:#ff2e4d}
+.note{color:#ff8a8a;font-size:17px;display:block;margin-top:2px}
+.chip{font:700 13px/1 Inter,sans-serif;padding:5px 7px;border-radius:5px;background:#2b3138;color:#cdd3da;flex:none}
+.rdy{color:#46d18a;font:700 14px/1 Inter,sans-serif;flex:none}
+.wait{color:#8b95a0;font:600 14px/1 Inter,sans-serif;flex:none}
+.complete{border-color:#34c37a}
+.complete .th{background:#1f6b45;color:#fff}
+.cl{background:#34c37a;color:#06210f;font:700 18px/1 Inter,sans-serif;text-align:center;padding:14px 8px}
+.badge{position:absolute;right:0;top:64px;bottom:72px;width:96px;display:flex;align-items:center;justify-content:flex-end;padding-right:10px}
+.badge div{background:#262b31;border:2px solid #34c37a;border-radius:14px;padding:12px 8px;text-align:center;width:78px}
+.badge b{display:block;font-size:34px;line-height:1}
+.badge span{display:block;font:600 13px/1.2 Inter,sans-serif;color:#b9c1c9;margin-top:6px}
+.toast{position:absolute;left:18px;bottom:16px;background:#2b3138;border-radius:10px;padding:0 6px 0 16px;height:56px;display:flex;align-items:center;gap:18px;font-size:20px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.toast button{all:unset;background:#9fd3ff;color:#06263d;font:700 18px/1 Inter,sans-serif;padding:12px 18px;border-radius:8px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center}
+.dlg{width:560px;background:#1f2429;border-radius:16px;padding:28px 28px 24px;font-size:22px}
+.dlg h4{font-size:32px;margin:0 0 8px}
+.dlg p{margin:0 0 6px;color:#c7cdd4;font-size:21px}
+.dlg .b{display:flex;gap:14px;margin-top:22px}
+.dlg .b span{flex:1;text-align:center;padding:20px 0;border-radius:12px;font:700 20px/1 Inter,sans-serif}
+.dlg .c{background:#2f363d}.dlg .k{background:#d8483b;color:#fff}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Moon KDS screens, round 1</h1>
+<p>Static mockups to agree on the look and behaviour before any app code. Each screen is drawn at the URAO tablet's real 1280×800 size, then scaled to fit here. Orders, names and times are sample data.</p>
+</div></header>
+<main>
+
+<h2>Bar station: Espresso</h2>
+<p class="lede">The queue a barista works from. Oldest order first, reading down each column, then across. Only the items routed to this station are shown.</p>
+<div class="row">
+  <div><div class="frame"><div class="scr" id="s1"></div></div><p class="size">1280 × 800, landscape</p></div>
+  <div class="notes">
+    <h3>What it shows</h3>
+    <ul>
+      <li><b>Dense tickets</b> sized to their content: about 19 on screen here (<code>FR-UI-17</code>).</li>
+      <li><b>Timer colour</b> per category: green, yellow after 3 min, red after 5 (<code>FR-UI-02</code>).</li>
+      <li><b>"+12" badge</b>: how many newer tickets are off screen, and the age of the oldest hidden one. Tap to scroll (<code>FR-UI-18</code>).</li>
+      <li><b>Tags</b> for decaf, dark roast and milk, plus allergy notes in red (<code>FR-FMT</code>, <code>FR-UI-05</code>). Colours are placeholders.</li>
+      <li><b>Whole-row taps</b>: each item row is 64 px tall and full width; a checked item is struck through, with an undo bar (<code>FR-UI-21</code>).</li>
+      <li><b>Status bar</b>: peers, cloud and Square connection always visible (<code>FR-UI-13</code>).</li>
+    </ul>
+    <div class="ask"><b>For you to decide:</b> should the queue read down columns (shown) or across rows? And is 5 columns the right width for bar stations? Expo uses 4 wider ones because its items carry more labels.</div>
+  </div>
+</div>
+
+<h2>Expo</h2>
+<p class="lede">Expo sees every item of every order, which station it belongs to, and whether that station has finished it. Expo checks items off as they go out.</p>
+<div class="row">
+  <div><div class="frame"><div class="scr" id="s2"></div></div><p class="size">1280 × 800, landscape</p></div>
+  <div class="notes">
+    <h3>What it shows</h3>
+    <ul>
+      <li><b>Station tag</b> on each item (ESP, SLOW, FOOD) and <b>✓ ready</b> once that station bumps it (<code>FR-RTE-03</code>, <code>FR-UI-16</code>).</li>
+      <li>Expo's own check-off <b>strikes the item through</b>; it stays visible until the ticket is cleared.</li>
+      <li>When every item is checked, the ticket turns green with a large <b>"Tap to clear"</b> bar. It never clears on its own (<code>FR-UI-16</code>).</li>
+    </ul>
+    <div class="ask"><b>For you to decide:</b> should "ready" items from other stations look different from items Expo has checked off (shown), or should a station's bump count as Expo's check-off too?</div>
+  </div>
+</div>
+
+<h2>Clearing early</h2>
+<p class="lede">Tapping the header of a ticket that still has unchecked items asks first.</p>
+<div class="row">
+  <div><div class="frame"><div class="scr" id="s3"></div></div><p class="size">1280 × 800, landscape</p></div>
+  <div class="notes">
+    <h3>What it shows</h3>
+    <ul>
+      <li>Large buttons; the safe choice is on the left (<code>FR-UI-16</code>, <code>FR-UI-14</code>).</li>
+      <li>A cleared ticket can be brought back with Recall (<code>FR-UI-04</code>).</li>
+    </ul>
+  </div>
+</div>
+
+<p class="foot">Next rounds: the "why isn't this here?" lookup (<code>FR-UI-19</code>), moving a misrouted item (<code>FR-RTE-13</code>), formatting rules settings, the drink label, the Samsung 10.4" layout and the Moonbase dashboard pages.</p>
+</main>
+
+<script>
+{
+const P={decaf:'DECAF',dark:'DARK ROAST',oat:'OAT',alm:'ALMOND',whole:'WHOLE',hot:'EXTRA HOT'};
+const pills=a=>(a||[]).map(k=>`<span class="pill ${k}">${P[k]}</span>`).join('');
+const item=i=>`<div class="it${i.done?' done':''}">${i.st?`<span class="chip">${i.st}</span>`:''}<span class="q">${i.q||1}×</span><span class="nm">${i.n}${i.m?`<span class="md">${i.m}</span>`:''}<span>${pills(i.p)}</span>${i.note?`<span class="note">⚠ ${i.note}</span>`:''}</span>${i.r===1?'<span class="rdy">✓ ready</span>':i.r===0?'<span class="wait">making</span>':''}</div>`;
+const tk=t=>`<div class="t ${t.c}${t.done?' complete':''}"><div class="th"><span class="n">#${t.no} ${t.who} <small>${t.how}</small></span><span class="tm">${t.tm}</span></div>${t.items.map(item).join('')}${t.done?'<div class="cl">All out · Tap to clear</div>':''}</div>`;
+const bar=(st,q)=>`<div class="bar"><span class="st">${st}</span><span class="q">${q}</span><span class="sp"></span><span class="net"><i class="dot"></i>LAN 7 of 7</span><span class="net"><i class="dot"></i>Cloud</span><span class="net"><i class="dot"></i>Square</span><span>8:42 AM</span></div>`;
+
+const esp=[
+ {no:1031,who:'Priya',how:'Here',tm:'6:12',c:'r',items:[{n:'Cortado',p:['decaf'],done:1},{n:'Latte 16 oz',p:['oat']}]},
+ {no:1033,who:'Marco',how:'To go',tm:'4:48',c:'y',items:[{n:'Americano 12 oz',p:['dark']}]},
+ {no:1034,who:'Jen',how:'To go',tm:'4:05',c:'y',items:[{q:2,n:'Latte 12 oz',p:['oat','hot']},{n:'Mocha 16 oz',p:['alm'],note:'nut allergy'}]},
+ {no:1035,who:'Sam',how:'Here',tm:'3:10',c:'y',items:[{n:'Flat white',p:['whole']}]},
+ {no:1036,who:'Dee',how:'To go',tm:'2:41',c:'g',items:[{n:'Iced latte 16 oz',m:'Vanilla, light ice',p:['oat']},{n:'Espresso',p:['decaf']}]},
+ {no:1037,who:'Luis',how:'Here',tm:'2:02',c:'g',items:[{n:'Cappuccino',p:['alm']}]},
+ {no:1038,who:'Ana',how:'To go',tm:'1:30',c:'g',items:[{n:'Macchiato',p:['dark']},{n:'Chai latte 12 oz',p:['oat']}]},
+ {no:1039,who:'Kai',how:'To go',tm:'0:58',c:'g',items:[{n:'Latte 12 oz',p:['whole']}]},
+ {no:1040,who:'Mia',how:'Here',tm:'0:31',c:'g',items:[{q:2,n:'Cortado',p:['decaf','oat']}]},
+ {no:1041,who:'Ben',how:'To go',tm:'0:12',c:'g',items:[{n:'Americano 16 oz'}]},
+ {no:1042,who:'Zoe',how:'Here',tm:'0:10',c:'g',items:[{n:'Latte 16 oz',p:['alm']},{n:'Espresso'}]},
+ {no:1043,who:'Raj',how:'To go',tm:'0:07',c:'g',items:[{n:'Cortado',p:['oat']}]},
+ {no:1044,who:'Elle',how:'To go',tm:'0:05',c:'g',items:[{n:'Flat white',p:['decaf','oat']}]},
+ {no:1045,who:'Gus',how:'Here',tm:'0:03',c:'g',items:[{q:3,n:'Espresso',p:['dark']}]},
+ {no:1046,who:'Nia',how:'To go',tm:'0:02',c:'g',items:[{n:'Iced Americano 16 oz'}]},
+ {no:1047,who:'Leo',how:'Here',tm:'0:02',c:'g',items:[{n:'Latte 12 oz',p:['oat']}]},
+ {no:1048,who:'Ava',how:'To go',tm:'0:01',c:'g',items:[{n:'Cappuccino',p:['decaf']},{n:'Espresso',p:['dark']}]},
+ {no:1049,who:'Jo',how:'To go',tm:'0:01',c:'g',items:[{n:'Mocha 12 oz',p:['oat']}]},
+ {no:1050,who:'Cy',how:'Here',tm:'0:00',c:'g',items:[{n:'Flat white'}]}
+];
+const expo=[
+ {no:1027,who:'Rosa',how:'Here',tm:'7:40',c:'r',items:[{st:'ESP',n:'Latte 12 oz',p:['oat'],r:1,done:1},{st:'FOOD',n:'Breakfast sandwich',r:0}]},
+ {no:1028,who:'Tom',how:'To go',tm:'6:40',c:'r',done:1,items:[{st:'ESP',n:'Cortado',p:['decaf'],r:1,done:1},{st:'FOOD',n:'Croissant',m:'Warmed',r:1,done:1}]},
+ {no:1029,who:'Ivy',how:'To go',tm:'6:25',c:'r',items:[{st:'SLOW',n:'Pour-over',m:'Ethiopia',r:0},{st:'ESP',n:'Espresso',r:1}]},
+ {no:1031,who:'Priya',how:'Here',tm:'6:12',c:'r',items:[{st:'ESP',n:'Cortado',p:['decaf'],r:1},{st:'ESP',n:'Latte 16 oz',p:['oat'],r:0},{st:'FOOD',n:'Banana bread',r:1,done:1}]},
+ {no:1032,who:'Owen',how:'Here',tm:'5:00',c:'r',items:[{st:'SLOW',n:'Pour-over',m:'Colombia',r:1},{st:'FOOD',n:'Scone',r:1}]},
+ {no:1033,who:'Marco',how:'To go',tm:'4:48',c:'y',items:[{st:'ESP',n:'Americano 12 oz',p:['dark'],r:0}]},
+ {no:1034,who:'Jen',how:'To go',tm:'4:05',c:'y',items:[{st:'ESP',q:2,n:'Latte 12 oz',p:['oat','hot'],r:0},{st:'ESP',n:'Mocha 16 oz',p:['alm'],note:'nut allergy',r:0}]},
+ {no:1035,who:'Sam',how:'Here',tm:'3:10',c:'y',items:[{st:'ESP',n:'Flat white',p:['whole'],r:0}]},
+ {no:1036,who:'Dee',how:'To go',tm:'2:41',c:'g',items:[{st:'ESP',n:'Iced latte 16 oz',p:['oat'],r:0},{st:'FOOD',n:'Avocado toast',r:0}]},
+ {no:1037,who:'Luis',how:'Here',tm:'2:02',c:'g',items:[{st:'ESP',n:'Cappuccino',p:['alm'],r:0}]},
+ {no:1038,who:'Ana',how:'To go',tm:'1:30',c:'g',items:[{st:'ESP',n:'Macchiato',p:['dark'],r:0},{st:'ESP',n:'Chai latte 12 oz',p:['oat'],r:0}]},
+ {no:1039,who:'Kai',how:'To go',tm:'0:58',c:'g',items:[{st:'ESP',n:'Latte 12 oz',p:['whole'],r:0},{st:'FOOD',n:'Muffin',r:1}]},
+ {no:1040,who:'Mia',how:'Here',tm:'0:31',c:'g',items:[{st:'ESP',q:2,n:'Cortado',p:['decaf','oat'],r:0}]},
+ {no:1041,who:'Ben',how:'To go',tm:'0:12',c:'g',items:[{st:'ESP',n:'Americano 16 oz',r:0}]}
+];
+const offs=`<div class="badge"><div style="border-color:BC"><b>+12</b><span>more →<br>oldest 0:09</span></div></div>`;
+document.getElementById('s1').innerHTML=bar('Espresso','22 open')+`<div class="grid">${esp.map(tk).join('')}</div>`+offs.replace('BC','#34c37a')+`<div class="toast">#1031 Cortado checked<button>Undo</button></div>`;
+document.getElementById('s2').innerHTML=bar('Expo','31 open')+`<div class="grid x">${expo.map(tk).join('')}</div>`+offs.replace('+12','+22').replace('0:09','0:10').replace('BC','#e0a419');
+document.getElementById('s3').innerHTML=bar('Expo','31 open')+`<div class="grid x">${expo.map(tk).join('')}</div>`+`<div class="dim"><div class="dlg"><h4>Clear #1027?</h4><p>1 item isn't checked off:</p><p><b>Breakfast sandwich</b> (Food, still making)</p><div class="b"><span class="c">Keep it</span><span class="k">Clear anyway</span></div></div></div>`;
+const fit=()=>document.querySelectorAll('.frame').forEach(f=>f.firstElementChild.style.transform=`scale(${f.clientWidth/1280})`);
+const ro=new ResizeObserver(fit);document.querySelectorAll('.frame').forEach(f=>ro.observe(f));fit();
+}
+</script>
+</body>
+</html>

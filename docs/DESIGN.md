@@ -25,16 +25,17 @@
 | 2 | **S2, offline printing:** unplug the modem's cable line *and* cellular backup (or pull the WAN cable from the UniFi gateway) during a quiet moment, take a test order in Square's Offline Mode, and note whether Fresh's tablets still receive the ticket | WS-1 | Fresh's existing printer stations are enough for this; no new tools |
 | 3 | **S8, label printer:** read the Star model off its label, and say whether it has an Ethernet port | WS-1 | The ping test comes later with the WS-2 tool |
 | 4 | **UniFi check:** on the Wi-Fi network the tablets use, confirm *Client Device Isolation* is off and multicast/mDNS is not blocked | WS-1 | Screenshot of the SSID settings is enough |
-| 5 | **Square developer app (D-018):** create a "Moon KDS" application in the Square Developer Dashboard (sandbox first) | WS-5 | I'll send step-by-step instructions; no secrets in chat |
+| 5 | **Review mockups round 1** ([page](https://claude.ai/artifact/11Khifni86GGKmhwBeSawm), source `docs/mockups/round1.html`): Espresso station, Expo, and the early-clear dialog. Two questions on the page: column vs row reading order, and whether a station's bump should count as Expo's check-off | WS-3 | Comment on the page or reply in chat |
+| 6 | **Square developer app (D-018):** create a "Moon KDS" application in the Square Developer Dashboard (sandbox first) | WS-5 | I'll send step-by-step instructions; no secrets in chat |
 
 ### 0.2 Streams
 | ID | Stream | Who | Status | Done so far | Next step | Depends on |
 |---|---|---|---|---|---|---|
 | WS-1 | **Shop and Square tests** (M0 spikes S1, S2, S5, S7, S8, S9) | Ming (hands-on), Claude (instructions, analysis) | 🟡 | Spike list written (§9) | Ming: items 1–4 above. S1, S5 and S9 wait on the WS-2 tools | WS-2 for S1, S5, S8 ping, S9 |
 | WS-2 | **Test tooling** for the spikes: a printer-capture tool (pretends to be a network printer, saves every byte Square sends, decodes text vs image), a label-printer ping logger, and the S9 endurance test app | Claude | ⚪ | — | Build the printer-capture tool first, since S1 is the biggest unknown | — |
-| WS-3 | **UI/UX mockups** (static renderings, no app code): station screen, Expo with item check-off, off-screen counter, "why isn't this here?" panel, routing fix mid-service, formatting rules settings, label layout, Moonbase dashboard pages | Claude, then Ming reviews | ⚪ | — | First round: station screen and Expo screen on the URAO 1280×800 layout | — |
+| WS-3 | **UI/UX mockups** (static renderings, no app code): station screen, Expo with item check-off, off-screen counter, "why isn't this here?" panel, routing fix mid-service, formatting rules settings, label layout, Moonbase dashboard pages | Claude, then Ming reviews | 🟡 | Round 1: Espresso station, Expo, early-clear dialog at 1280×800 ([page](https://claude.ai/artifact/11Khifni86GGKmhwBeSawm)) | Ming reviews round 1 (item 5 above). Meanwhile Claude drafts round 2: diagnostics lookup, moving a misrouted item, formatting rules settings | — |
 | WS-4 | **Core engine** (M1): event log, hybrid clock, order state, sync protocol, routing and formatting rules engine, all pure Kotlin with simulation tests | Claude | ⚪ | — | Project skeleton and event model. Independent of the M0 results, so it can start now | — |
-| WS-5 | **Square API spike** (S4): the separate Moon KDS Square app (D-018), sandbox orders, webhook and poll timing, the read-only scopes | Ming (create app), Claude (scripts) | 🟡 | Decision D-018 | Ming: item 5 above; Claude: sandbox scripts | Ming's Square app |
+| WS-5 | **Square API spike** (S4): the separate Moon KDS Square app (D-018), sandbox orders, webhook and poll timing, the read-only scopes | Ming (create app), Claude (scripts) | 🟡 | Decision D-018 | Ming: item 6 above; Claude: sandbox scripts | Ming's Square app |
 | WS-6 | **Cloud foundation** (M4 groundwork): `cloud-server` skeleton, `kds` schema migrations, Docker image, Compose service and Nginx `/kds/` snippet for Moonbase | Claude | ⚪ | Design §7.4 | Start after WS-4 has the event model | WS-4; Moonbase repo access later |
 | WS-7 | **Moonbase dashboard pages** (stats, remote routing, device health) | Claude | ⚪ | Design §7.4.4 | After the WS-3 mockups are agreed | WS-3, WS-6; Moonbase repo access |
 
@@ -42,6 +43,7 @@
 | Date | Stream | Update |
 |---|---|---|
 | 2026-12-28 | All | Design questions closed (rev 0.32). Tracker created; streams WS-1..WS-7 defined |
+| 2026-12-28 | WS-3 | Mockups round 1 ready for review |
 
 ---
 
