@@ -4,6 +4,7 @@ HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 from escpos import decode, image_to_png  # noqa: E402
 from capture import Responder, mdns_names  # noqa: E402
+import star  # noqa: E402
 
 TICKET = (b"\x1b@\x1ba\x01\x1bE\x01#1042 Sam\x1bE\x00\n\x1ba\x00"
           b"1 Decaf Cortado\n   Oat milk\n1 Butter Croissant\n\x1dV\x00")
@@ -72,6 +73,74 @@ class EndToEnd(unittest.TestCase):
                 self.assertEqual(len(list(Path(d).glob("*.bin"))), 1)
             finally:
                 p.terminate(); p.wait()
+
+    def test_star_status_poll_over_tcp(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = subprocess.Popen([sys.executable, str(HERE / "capture.py"), "--out", d, "--ports", "19101",
+                                  "--no-discovery", "--idle", "0.5"], stdout=subprocess.PIPE, text=True)
+            try:
+                for _ in range(50):
+                    try:
+                        s = socket.create_connection(("127.0.0.1", 19101), timeout=1); break
+                    except OSError:
+                        time.sleep(0.1)
+                s.sendall(b"\x32" + bytes(50))
+                got = b""
+                while len(got) < 22:
+                    c = s.recv(64)
+                    if not c: break
+                    got += c
+                self.assertEqual(got, star.asb_frame(0) * 2)
+                self.assertEqual(s.recv(64), b"", "the tool closes after a status poll, like a real printer")
+                s.close()
+                time.sleep(0.3)
+                self.assertEqual(list(Path(d).glob("*.bin")), [], "status polls are not saved as jobs")
+            finally:
+                p.terminate(); p.wait()
+
+
+# Real 28-byte StarIO query (as sent by POS apps and seen from the Square Terminal).
+STAR_QUERY = b"STR_BCAST" + bytes(7) + b"RQ1.0.0\x00" + b"\x00\x1c" + b"\x64\x31"
+
+
+class Star(unittest.TestCase):
+    def test_discovery_reply(self):
+        self.assertTrue(star.is_query(STAR_QUERY))
+        self.assertEqual(star.query_version(STAR_QUERY), "RQ1.0.0")
+        r = star.discovery_reply("192.168.4.226", bytes.fromhex("020011223344"))
+        self.assertEqual(len(r), 302)
+        self.assertTrue(r.startswith(b"STR_BCAST"))
+        self.assertEqual(r[0x10:0x17], b"RS1.0.1")
+        self.assertEqual(r[0x18:0x1A], b"\x01\x2e")
+        self.assertEqual(socket.inet_ntoa(r[0x58:0x5C]), "192.168.4.226")
+        self.assertEqual(r[0x4E:0x54], bytes.fromhex("020011223344"))
+        self.assertEqual(r[0xCC:0xCC + 24], b"TSP143IIILAN (STR_T-001)")
+        self.assertEqual(r[0x10C:0x113], b"PRINTER")
+
+    def test_etb_counter_bits(self):
+        for c in range(32):
+            b7 = star.encode_etb(c)
+            self.assertEqual(b7 & 0b10010001, 0)
+            self.assertEqual(star.decode_etb(b7), c)
+        self.assertEqual(star.asb_frame(0), bytes.fromhex("2386000000000000000000"))
+        self.assertEqual(star.asb_frame(1, True), bytes.fromhex("2386020000000002000000"))
+
+    def test_status_poll(self):
+        self.assertTrue(star.is_status_poll(b"\x32" + bytes(50)))
+        self.assertFalse(star.is_status_poll(b"\x1b@"))
+
+    def test_stream_counts_etb_but_not_inside_raster(self):
+        st = star.StarPrinterState()
+        s = star.StarStream(st)
+        job = (b"\x1b\x1ea\x01" + b"\x1b\x1eE\x00" + b"\x1b*rA" + b"b\x03\x00\x17\x17\x17"
+               + b"\x1b*rB" + b"\x17")
+        frames = []
+        for i in range(0, len(job), 3):  # arrives in small pieces
+            frames += s.feed(job[i:i + 3])
+        self.assertEqual(st.etb, 1, "0x17 bytes inside the raster line are image data, not ETBs")
+        self.assertEqual(frames[-1], star.asb_frame(1, True))
+        self.assertEqual(len(frames), 2)  # one when ASB was enabled, one after the ETB
+
 
 if __name__ == "__main__":
     unittest.main()

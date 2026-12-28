@@ -24,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from escpos import decode, image_to_png  # noqa: E402
+import star  # noqa: E402
 
 LOCK = threading.Lock()
 
@@ -83,13 +84,14 @@ class Responder:
 
 
 # ---------------------------------------------------------------- TCP printer port
-def save_job(out: Path, peer: str, port: int, data: bytes, asked: list[str]) -> None:
+def save_job(out: Path, peer: str, port: int, data: bytes, asked: list[str], etbs: int = 0) -> None:
     base = out / f"{stamp()}_{peer.replace(':', '-')}_tcp{port}"
     base.with_suffix(".bin").write_bytes(data)
     base.with_suffix(".hex").write_text(hexdump(data))
     rep = decode(data)
     head = [f"Capture from {peer} on TCP {port}, {len(data)} bytes",
-            "Status questions answered: " + (", ".join(asked) or "none"), ""]
+            "Status questions answered: " + (", ".join(sorted(set(asked))) or "none"),
+            f"Star end-of-block marks (ETB) seen: {etbs}", ""]
     base.with_suffix(".txt").write_text("\n".join(head) + rep.summary() + "\n")
     for k, img in enumerate(rep.images, 1):
         base.with_name(base.name + f"_img{k}.png").write_bytes(image_to_png(img))
@@ -97,6 +99,10 @@ def save_job(out: Path, peer: str, port: int, data: bytes, asked: list[str]) -> 
     for line in rep.text_lines[:12]:
         if line.strip():
             log(f"    | {line}")
+
+
+STAR = star.StarPrinterState()
+POLLS = {"n": 0}
 
 
 def serve_tcp(port: int, out: Path, responder: Responder, idle: float) -> None:
@@ -112,28 +118,49 @@ def serve_tcp(port: int, out: Path, responder: Responder, idle: float) -> None:
 
     def handle(conn: socket.socket, addr) -> None:
         peer = f"{addr[0]}:{addr[1]}"
-        log(f"Connection from {peer} on TCP {port}")
         conn.settimeout(idle)
         buf, asked = bytearray(), []
+        stream = star.StarStream(STAR)
+        quiet = 0.0
+        announced = False
         try:
             while True:
                 try:
                     chunk = conn.recv(65536)
                 except socket.timeout:
-                    break  # sender went quiet: treat the job as finished
+                    # Sender went quiet: save what we have, but keep the line open (StarIO keeps it).
+                    if buf:
+                        save_job(out, addr[0], port, bytes(buf), asked, stream.etbs)
+                        buf, asked = bytearray(), []
+                    quiet += idle
+                    if quiet >= 30:
+                        break
+                    continue
                 if not chunk:
                     break
+                quiet = 0.0
+                if not buf and not asked and star.is_status_poll(chunk):
+                    # StarIO status poll (normally TCP 9101): two ASB frames, then close.
+                    conn.sendall(STAR.frame() * 2)
+                    POLLS["n"] += 1
+                    if POLLS["n"] in (1, 10) or POLLS["n"] % 100 == 0:
+                        log(f"Answered Star status poll #{POLLS['n']} from {addr[0]} on TCP {port}")
+                    return
+                if not announced:
+                    log(f"Connection from {peer} on TCP {port}"); announced = True
                 buf += chunk
                 for name, rep in responder.replies(bytes(chunk)):
                     conn.sendall(rep); asked.append(name)
+                for frame in stream.feed(bytes(chunk)):
+                    conn.sendall(frame); asked.append("Star ASB")
         except OSError as e:
             log(f"{peer}: connection error {e}")
         finally:
             conn.close()
         if buf:
-            save_job(out, addr[0], port, bytes(buf), asked)
-        else:
-            log(f"{peer} on TCP {port} closed without sending data (likely a 'is the printer there?' probe)")
+            save_job(out, addr[0], port, bytes(buf), asked, stream.etbs)
+        elif not announced:
+            log(f"{peer} on TCP {port} opened and closed without data (a 'printer there?' check)")
 
     while True:
         conn, addr = srv.accept()
@@ -141,6 +168,9 @@ def serve_tcp(port: int, out: Path, responder: Responder, idle: float) -> None:
 
 
 # ---------------------------------------------------------------- discovery sniffers
+STAR_MODEL = {"full": "TSP143IIILAN", "answer": True}
+
+
 def serve_udp(port: int, out: Path, mcast: str | None = None, label: str = "") -> None:
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -169,8 +199,19 @@ def serve_udp(port: int, out: Path, mcast: str | None = None, label: str = "") -
             f.write(hexdump(data) + "\n")
         if port == 5353:
             log(f"mDNS from {addr[0]}: {', '.join(sorted(set(names)))[:200]}")
+        elif port == 22222 and STAR_MODEL["answer"] and star.is_query(data):
+            ip = star.local_ip_for(addr[0])
+            if ip is None:
+                log(f"Star discovery from {addr[0]}: no route back, not answering")
+                continue
+            s.sendto(star.discovery_reply(ip, MAC, STAR_MODEL["full"]), addr)  # must come from port 22222
+            log(f"Star discovery ({star.query_version(data)}) from {addr[0]} -> answered as "
+                f"Star {STAR_MODEL['full']} at {ip}")
         else:
             log(f"{label} packet from {addr[0]} ({len(data)} bytes) -> logged in {path.name}")
+
+
+MAC = star.fake_mac()
 
 
 def mdns_names(pkt: bytes) -> list[str]:
@@ -252,6 +293,8 @@ def main() -> None:
     ap.add_argument("--model", default="TM-T88V", help="model name reported if asked (default: TM-T88V)")
     ap.add_argument("--idle", type=float, default=3.0, help="seconds of silence that end a job (default: 3)")
     ap.add_argument("--no-discovery", action="store_true", help="don't watch for printer discovery packets")
+    ap.add_argument("--star-model", default="TSP143IIILAN", help="Star model to announce (default: TSP143IIILAN)")
+    ap.add_argument("--no-star-reply", action="store_true", help="only log Star discovery, don't answer it")
     a = ap.parse_args()
 
     if a.cmd == "decode":
@@ -263,6 +306,7 @@ def main() -> None:
             p.write_bytes(image_to_png(img)); print(f"Wrote {p}")
         return
 
+    STAR_MODEL["full"], STAR_MODEL["answer"] = a.star_model, not a.no_star_reply
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     log("Moon KDS printer-capture tool. Press Ctrl+C to stop.")
     log("This computer's addresses: " + (", ".join(local_ips()) or "unknown") + "  (give Square one of these)")

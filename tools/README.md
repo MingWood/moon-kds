@@ -29,6 +29,10 @@ cd printer-capture
 python3 capture.py
 ```
 It prints the laptop's address (give Square that one) and starts listening on ports 9100 and 9101.
+It also **answers Square's Star printer search**, so Square should list it as a Star **TSP143IIILAN** (a common
+Star LAN receipt printer), and it answers Star's status checks so Square believes each ticket printed.
+Use `--no-star-reply` to only watch the search without answering. The Star reply format comes from the
+[tsp143-bridge](https://github.com/gnaunited/tsp143-bridge) project's reverse engineering (MIT licence).
 On a Mac, click **Allow** if asked whether Python may accept incoming connections.
 Leave it running for the whole test.
 
