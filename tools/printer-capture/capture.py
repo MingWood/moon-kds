@@ -78,11 +78,11 @@ class Responder:
                                       0x44: b"000000000000"}.get(k, self.model) + b"\x00"
                     out.append((f"GS I {k}", rep))
                     i += 3; continue
-            if b == 0x1B and data[i + 1:i + 4] == b"#*\n":               # Star ESC # * LF NUL (model + firmware)
+            if b == 0x1B and data[i + 1:i + 4] == b"#*\n" and self.star_fw:  # Star ESC # * LF NUL (model + firmware)
                 out.append(("Star firmware query (ESC # *)", b"\x1b#*," + self.star_fw + b"\n\x00"))
                 i += 5 if data[i + 4:i + 5] == b"\x00" else 4; continue
             if b == 0x1B and data[i + 1:i + 3] == b"\x06\x01":             # Star ESC ACK SOH
-                out.append(("Star status (ESC ACK SOH)", bytes([0x23, 0x86, 0, 0, 0, 0, 0, 0, 0])))
+                out.append(("Star status (ESC ACK SOH)", star.asb_frame(0)))
                 i += 3; continue
             i += 1
         return out
@@ -128,7 +128,10 @@ def serve_tcp(port: int, out: Path, responder: Responder, idle: float) -> None:
         stream = star.StarStream(STAR)
         quiet = 0.0
         announced = False
+        fresh = STAR_MODEL["fresh"]
         try:
+            if fresh and port != 9101:
+                conn.sendall(STAR.frame())  # Fresh KDS greets with one status frame on the print port
             while True:
                 try:
                     chunk = conn.recv(65536)
@@ -144,9 +147,9 @@ def serve_tcp(port: int, out: Path, responder: Responder, idle: float) -> None:
                 if not chunk:
                     break
                 quiet = 0.0
-                if not buf and not asked and star.is_status_poll(chunk):
-                    # StarIO status poll (normally TCP 9101): two ASB frames, then close.
-                    conn.sendall(STAR.frame() * 2)
+                if not buf and not asked and (star.is_status_poll(chunk) or (fresh and port == 9101)):
+                    # StarIO status poll (normally TCP 9101): two ASB frames (one for Fresh KDS), then close.
+                    conn.sendall(STAR.frame() * (1 if fresh else 2))
                     POLLS["n"] += 1
                     if POLLS["n"] in (1, 10) or POLLS["n"] % 100 == 0:
                         log(f"Answered Star status poll #{POLLS['n']} from {addr[0]} on TCP {port}")
@@ -308,7 +311,7 @@ def main() -> None:
     ap.add_argument("--idle", type=float, default=3.0, help="seconds of silence that end a job (default: 3)")
     ap.add_argument("--no-discovery", action="store_true", help="don't watch for printer discovery packets")
     ap.add_argument("--star-model", default="TSP143IIILAN", help="Star model to announce (default: TSP143IIILAN)")
-    ap.add_argument("--as-fresh", action="store_true", help="answer Square's printer search as a Fresh KDS unit")
+    ap.add_argument("--as-fresh", action="store_true", help="behave like a Fresh KDS tablet (search reply, status frames, no firmware reply)")
     ap.add_argument("--mimic", help="answer the printer search with this recorded reply (.bin from probe.py)")
     ap.add_argument("--star-fw", help="text for the Star firmware reply (default TSP100IIILANVer2.2)")
     ap.add_argument("--show-mdns", action="store_true", help="print every mDNS packet (always saved to the log file)")
@@ -327,6 +330,8 @@ def main() -> None:
     STAR_MODEL["full"], STAR_MODEL["answer"] = a.star_model, not a.no_star_reply
     SHOW_MDNS["on"] = a.show_mdns
     STAR_MODEL["fresh"] = a.as_fresh
+    if a.as_fresh and not a.star_fw:
+        a.star_fw = ""  # Fresh KDS doesn't answer the firmware query
     if a.mimic:
         STAR_MODEL["mimic"], STAR_MODEL["mimic_name"] = Path(a.mimic).read_bytes(), f"a copy of {Path(a.mimic).name}"
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -334,7 +339,7 @@ def main() -> None:
     log("This computer's addresses: " + (", ".join(local_ips()) or "unknown") + "  (give Square one of these)")
     log(f"Captures go to {out.resolve()}")
     responder = Responder(a.model)
-    if a.star_fw:
+    if a.star_fw is not None:
         responder.star_fw = a.star_fw.encode("ascii", "replace")
     threads = [threading.Thread(target=serve_tcp, args=(int(p), out, responder, a.idle), daemon=True)
                for p in a.ports.split(",") if p.strip()]

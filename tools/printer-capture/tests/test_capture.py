@@ -121,6 +121,25 @@ class Star(unittest.TestCase):
         self.assertEqual(r[0xCC:0xCC + 24], b"TSP143IIILAN (STR_T-001)")
         self.assertEqual(r[0x10C:0x113], b"PRINTER")
 
+    def test_fresh_mode_over_tcp(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = subprocess.Popen([sys.executable, str(HERE / "capture.py"), "--out", d, "--ports", "19100",
+                                  "--no-discovery", "--idle", "0.5", "--as-fresh"], stdout=subprocess.PIPE, text=True)
+            try:
+                for _ in range(50):
+                    try:
+                        c = socket.create_connection(("127.0.0.1", 19100), timeout=1); break
+                    except OSError:
+                        time.sleep(0.1)
+                self.assertEqual(c.recv(64), star.asb_frame(0), "greets with one status frame")
+                c.sendall(b"\x1b#*\n\x00")
+                c.settimeout(0.4)
+                with self.assertRaises(socket.timeout):
+                    c.recv(64)  # no firmware reply, like Fresh KDS
+                c.close()
+            finally:
+                p.terminate(); p.wait()
+
     def test_fresh_and_mimic_replies(self):
         mac = bytes.fromhex("020011223344")
         r = star.fresh_kds_reply("192.168.4.226", mac)
