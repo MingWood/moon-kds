@@ -1,5 +1,6 @@
 package com.moonwake.kds.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,11 +33,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.moonwake.kds.app.ui.RepositoryProvider
+import com.moonwake.kds.app.ui.StationPicker
+import com.moonwake.kds.app.ui.StationPrefs
+import com.moonwake.kds.app.ui.StationScreen
+import com.moonwake.kds.core.model.StationId
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -53,13 +60,46 @@ private val Amber = Color(0xFFE0A419)
 private val Red = Color(0xFFFF5D5D)
 private val Mint = Color(0xFF9FD3FF)
 
+/**
+ * Root screen: the station screen for the station this tablet is set to (asked on first run),
+ * with the printer diagnostics one tap away (the ⋯ button), as before.
+ */
 @Composable
 fun KdsScreen(batteryOptimised: () -> Boolean, onFixBattery: () -> Unit) {
+    val context = LocalContext.current
+    val repo = remember { RepositoryProvider.repository(context) }
+    var station by remember { mutableStateOf(StationPrefs.get(context)?.let { StationId(it) }) }
+    var picking by remember { mutableStateOf(station == null) }
+    var diagnostics by remember { mutableStateOf(false) }
+    val s = station
+    when {
+        diagnostics -> {
+            BackHandler { diagnostics = false }
+            DiagnosticsScreen(batteryOptimised, onFixBattery, onBack = { diagnostics = false })
+        }
+        s != null -> StationScreen(
+            repo, s, onPickStation = { picking = true }, onDiagnostics = { diagnostics = true },
+            batteryOptimised = batteryOptimised(), onFixBattery = onFixBattery,
+        )
+        else -> Box(Modifier.fillMaxSize().background(Bg))
+    }
+    if (picking) {
+        StationPicker(
+            current = station,
+            onPick = { id -> StationPrefs.set(context, id.value); station = id; picking = false },
+            onDismiss = if (station != null) ({ picking = false }) else null,
+        )
+    }
+}
+
+/** The printer test screen from 0.1: every received print job, parsed, with its raw lines. */
+@Composable
+fun DiagnosticsScreen(batteryOptimised: () -> Boolean, onFixBattery: () -> Unit, onBack: () -> Unit) {
     val tickets by TicketStore.tickets.collectAsStateWithLifecycle()
     val status by TicketStore.status.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf<TicketUi?>(null) }
     Column(Modifier.fillMaxSize().background(Bg)) {
-        StatusBar(status, tickets.size, batteryOptimised(), onFixBattery)
+        StatusBar(status, tickets.size, batteryOptimised(), onFixBattery, onBack)
         if (tickets.isEmpty()) {
             Empty(status)
         } else {
@@ -77,13 +117,17 @@ fun KdsScreen(batteryOptimised: () -> Boolean, onFixBattery: () -> Unit) {
 }
 
 @Composable
-private fun StatusBar(s: PrinterStatus, count: Int, batteryOptimised: Boolean, onFixBattery: () -> Unit) {
+private fun StatusBar(s: PrinterStatus, count: Int, batteryOptimised: Boolean, onFixBattery: () -> Unit, onBack: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(Bar).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Text("Moon KDS · printer test", color = TextMain, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "‹ Back", color = Mint, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onBack() }.padding(horizontal = 10.dp, vertical = 10.dp),
+        )
+        Text("Printer diagnostics", color = TextMain, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
         Dot(if (s.listening) Green else Red, if (s.listening) "Fresh KDS emulation on" else "Not listening")
         Text("IP ${s.ip ?: "—"}", color = TextMain, fontSize = 17.sp)

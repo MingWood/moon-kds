@@ -3,6 +3,7 @@ package com.moonwake.kds.app
 import com.moonwake.kds.core.ingest.IngestResult
 import com.moonwake.kds.core.ingest.StarLineDecoder
 import com.moonwake.kds.core.ingest.TicketIngest
+import com.moonwake.kds.core.model.Payload
 
 /** One received print job, as the diagnostic screen shows it. Pure Kotlin, unit-tested on the JVM. */
 data class TicketUi(
@@ -20,6 +21,8 @@ data class TicketUi(
     /** Raw styled lines (**bold**, [highlight]) for the detail view (FR-ORD-12). */
     val rawLines: List<String>,
     val orderKey: String?,
+    /** The order event this ticket becomes, or null when it isn't a readable ticket. */
+    val payload: Payload.OrderReceived? = null,
 )
 
 data class ItemUi(
@@ -44,7 +47,7 @@ object TicketMapper {
                     id = id, receivedAtMs = receivedAtMs, from = from, bytes = data.size,
                     customer = t.customer, time = t.time, sections = t.sections,
                     items = t.items.map { ItemUi(it.qty, it.name, if (multi) it.section else null, it.modifiers, it.notes) },
-                    needsCheck = t.needsCheck, problem = null, rawLines = raw, orderKey = r.payload.order.value,
+                    needsCheck = t.needsCheck, problem = null, rawLines = raw, orderKey = r.payload.order.value, payload = r.payload,
                 )
             }
             is IngestResult.NotATicket -> TicketUi(

@@ -86,6 +86,28 @@ The debug APK is `app-debug.apk`, about 8.5 MB. Get it from the Claude chat, or 
 > Square fixes a printer's type when it's added. This unit must be added as **Fresh KDS**, not as a Star
 > printer by manual IP: a Star printer gets image tickets, which this app can't read (D-026).
 
+## Using the station screen
+
+From version 0.2 the app opens on the **station screen**, the real KDS view. The printer test screen is still
+one tap away.
+
+- **First run:** pick which station this tablet is: **Expo**, **Espresso**, **Batch / Drip**, **Food** or
+  **Barback**. To change it later, tap the station name at the top left.
+- **Tickets** appear oldest first. Each shows the Moon KDS number (#1, #2, …), the customer, FOR HERE / TO GO,
+  and a timer. The header turns amber after 3 minutes and red after 5 (Food: 5 and 8).
+- **Tap an item** to bump it (it's struck through). Tap again to undo. **Bump** at the bottom of the
+  ticket finishes the whole ticket at this station.
+- **Expo** sees every item, with the station it's at and READY or WAITING. Tap an item to check it off.
+  When every station is done the ticket turns green and **Clear** removes it.
+- **Recall:** the strip at the bottom holds the last 10 finished tickets. Tap one to bring it back.
+- **⋯** (top right) opens the printer diagnostics: every print job received, and its raw lines.
+
+Placeholders in this version:
+- Routing to stations is a built-in first guess (`ui/DefaultConfig.kt`), mostly by item name, because printed
+  tickets don't carry Square categories yet. Moonbase will send the real config.
+- Orders live on this tablet only and are not kept across an app restart (only the raw tickets are, and
+  they are replayed). Storage and sync between tablets come next.
+
 ## Troubleshooting
 
 | What you see | What to try |
