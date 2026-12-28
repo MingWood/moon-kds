@@ -2,14 +2,46 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.32 |
+| **Status** | DRAFT, revision 0.33 |
 | **Owner** | Moonwake Roasters |
-| **Last updated** | 2026-12-27 |
+| **Last updated** | 2026-12-28 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
 
 > This document is the single source of truth for requirements, architecture and decisions.
 > Every requirement has a stable ID (e.g. `FR-ORD-01`). Code, tests and commits should reference those IDs.
-> Items marked **❓** are open questions to settle before coding starts.
+> Items marked **❓** are open questions. **§0 tracks the work streams and what is waiting on Ming.**
+
+---
+
+## 0. Work streams (progress tracker)
+
+> **Updated:** 2026-12-28. This section is the live view of the parallel work. Every update to a stream changes its row here.
+> Status: 🟢 in progress · 🟡 **waiting on Ming** · ⛔ blocked · ⚪ not started · ✅ done
+
+### 0.1 Waiting on Ming
+| # | What | Stream | Notes |
+|---|---|---|---|
+| 1 | **Confirm tablet details:** how many URAO and how many Samsung tablets; the Samsung's Android version; the URAO's physical RAM (*Settings › About tablet*) | WS-1 | Quick, no tools needed |
+| 2 | **S2, offline printing:** unplug the modem's cable line *and* cellular backup (or pull the WAN cable from the UniFi gateway) during a quiet moment, take a test order in Square's Offline Mode, and note whether Fresh's tablets still receive the ticket | WS-1 | Fresh's existing printer stations are enough for this; no new tools |
+| 3 | **S8, label printer:** read the Star model off its label, and say whether it has an Ethernet port | WS-1 | The ping test comes later with the WS-2 tool |
+| 4 | **UniFi check:** on the Wi-Fi network the tablets use, confirm *Client Device Isolation* is off and multicast/mDNS is not blocked | WS-1 | Screenshot of the SSID settings is enough |
+| 5 | **Square developer app (D-018):** create a "Moon KDS" application in the Square Developer Dashboard (sandbox first) | WS-5 | I'll send step-by-step instructions; no secrets in chat |
+
+### 0.2 Streams
+| ID | Stream | Who | Status | Done so far | Next step | Depends on |
+|---|---|---|---|---|---|---|
+| WS-1 | **Shop and Square tests** (M0 spikes S1, S2, S5, S7, S8, S9) | Ming (hands-on), Claude (instructions, analysis) | 🟡 | Spike list written (§9) | Ming: items 1–4 above. S1, S5 and S9 wait on the WS-2 tools | WS-2 for S1, S5, S8 ping, S9 |
+| WS-2 | **Test tooling** for the spikes: a printer-capture tool (pretends to be a network printer, saves every byte Square sends, decodes text vs image), a label-printer ping logger, and the S9 endurance test app | Claude | ⚪ | — | Build the printer-capture tool first, since S1 is the biggest unknown | — |
+| WS-3 | **UI/UX mockups** (static renderings, no app code): station screen, Expo with item check-off, off-screen counter, "why isn't this here?" panel, routing fix mid-service, formatting rules settings, label layout, Moonbase dashboard pages | Claude, then Ming reviews | ⚪ | — | First round: station screen and Expo screen on the URAO 1280×800 layout | — |
+| WS-4 | **Core engine** (M1): event log, hybrid clock, order state, sync protocol, routing and formatting rules engine, all pure Kotlin with simulation tests | Claude | ⚪ | — | Project skeleton and event model. Independent of the M0 results, so it can start now | — |
+| WS-5 | **Square API spike** (S4): the separate Moon KDS Square app (D-018), sandbox orders, webhook and poll timing, the read-only scopes | Ming (create app), Claude (scripts) | 🟡 | Decision D-018 | Ming: item 5 above; Claude: sandbox scripts | Ming's Square app |
+| WS-6 | **Cloud foundation** (M4 groundwork): `cloud-server` skeleton, `kds` schema migrations, Docker image, Compose service and Nginx `/kds/` snippet for Moonbase | Claude | ⚪ | Design §7.4 | Start after WS-4 has the event model | WS-4; Moonbase repo access later |
+| WS-7 | **Moonbase dashboard pages** (stats, remote routing, device health) | Claude | ⚪ | Design §7.4.4 | After the WS-3 mockups are agreed | WS-3, WS-6; Moonbase repo access |
+
+### 0.3 Log
+| Date | Stream | Update |
+|---|---|---|
+| 2026-12-28 | All | Design questions closed (rev 0.32). Tracker created; streams WS-1..WS-7 defined |
 
 ---
 
@@ -862,3 +894,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.30 | 2026-12-27 | Resolved Q-CUS (D-024): customer status board and ready texts moved to a new §11.2 Phase two candidates. Updated §4.5, §7.4.1 and M6 |
 | 0.31 | 2026-12-27 | Resolved Q-HW: the shop's tablets are mostly URAO 10.1" Android 16, 1280×800 (RAM to confirm). Added spike S9 for the tablet, a charging note, and set the layout and performance targets to this tablet. Added the one or two Samsung Galaxy Tab S6 Lite 10.4" tablets as a second target model |
 | 0.32 | 2026-12-27 | All open questions resolved or deferred: closed Q-A-01..06 and marked Q-OFF-1 as decided. Only Q-LEGAL-1 and Q-PART-1 remain, deferred (D-023); the rest are M0 spike checks |
+| 0.33 | 2026-12-28 | Added §0 Work streams tracker: what is waiting on Ming, seven parallel streams (WS-1..WS-7) and a log |
