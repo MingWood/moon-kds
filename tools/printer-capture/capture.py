@@ -200,32 +200,39 @@ def serve_udp(port: int, out: Path, mcast: str | None = None, label: str = "") -
     path = out / f"discovery_udp{port}.log"
     while True:
         data, addr = s.recvfrom(9000)
-        names = mdns_names(data) if port == 5353 else []
-        if port == 5353 and not names:
-            continue
-        with path.open("a") as f:
-            f.write(f"{dt.datetime.now().isoformat()} from {addr[0]}:{addr[1]} {len(data)} bytes {' '.join(names)}\n")
-            f.write(hexdump(data) + "\n")
-        if port == 5353:
-            # mDNS is noisy (Macs, TVs). Show it only with --show-mdns or if it looks printer- or Square-related.
-            text = " ".join(names).lower()
-            if SHOW_MDNS["on"] or any(k in text for k in ("star", "square", "pdl-datastream", "escpos", "epos")):
-                log(f"mDNS from {addr[0]}: {', '.join(sorted(set(names)))[:200]}")
-        elif port == 22222 and STAR_MODEL["answer"] and star.is_query(data):
-            ip = star.local_ip_for(addr[0])
-            if ip is None:
-                log(f"Star discovery from {addr[0]}: no route back, not answering")
-                continue
-            if STAR_MODEL["mimic"] is not None:
-                reply, who = star.mimic_reply(STAR_MODEL["mimic"], ip, MAC), STAR_MODEL["mimic_name"]
-            elif STAR_MODEL["fresh"]:
-                reply, who = star.fresh_kds_reply(ip, MAC), "Fresh KDS"
-            else:
-                reply, who = star.discovery_reply(ip, MAC, STAR_MODEL["full"]), f"Star {STAR_MODEL['full']}"
-            s.sendto(reply, addr)  # must come from port 22222
-            log(f"Star discovery ({star.query_version(data)}) from {addr[0]} -> answered as {who} at {ip}")
+        try:
+            handle_udp(s, port, out, path, label, data, addr)
+        except Exception as e:  # never let one bad packet stop the listener
+            log(f"Error handling UDP {port} packet from {addr[0]}: {e!r} (still listening)")
+
+
+def handle_udp(s, port, out, path, label, data, addr) -> None:
+    names = mdns_names(data) if port == 5353 else []
+    if port == 5353 and not names:
+        return
+    with path.open("a") as f:
+        f.write(f"{dt.datetime.now().isoformat()} from {addr[0]}:{addr[1]} {len(data)} bytes {' '.join(names)}\n")
+        f.write(hexdump(data) + "\n")
+    if port == 5353:
+        # mDNS is noisy (Macs, TVs). Show it only with --show-mdns or if it looks printer- or Square-related.
+        text = " ".join(names).lower()
+        if SHOW_MDNS["on"] or any(k in text for k in ("star", "square", "pdl-datastream", "escpos", "epos")):
+            log(f"mDNS from {addr[0]}: {', '.join(sorted(set(names)))[:200]}")
+    elif port == 22222 and STAR_MODEL["answer"] and star.is_query(data):
+        ip = star.local_ip_for(addr[0])
+        if ip is None:
+            log(f"Star discovery from {addr[0]}: no route back, not answering")
+            return
+        if STAR_MODEL["mimic"] is not None:
+            reply, who = star.mimic_reply(STAR_MODEL["mimic"], ip, MAC), STAR_MODEL["mimic_name"]
+        elif STAR_MODEL["fresh"]:
+            reply, who = star.fresh_kds_reply(ip, MAC), "Fresh KDS"
         else:
-            log(f"{label} packet from {addr[0]} ({len(data)} bytes) -> logged in {path.name}")
+            reply, who = star.discovery_reply(ip, MAC, STAR_MODEL["full"]), f"Star {STAR_MODEL['full']}"
+        s.sendto(reply, addr)  # must come from port 22222
+        log(f"Star discovery ({star.query_version(data)}) from {addr[0]} -> answered as {who} at {ip}")
+    else:
+        log(f"{label} packet from {addr[0]} ({len(data)} bytes) -> logged in {path.name}")
 
 
 MAC = star.fake_mac()
