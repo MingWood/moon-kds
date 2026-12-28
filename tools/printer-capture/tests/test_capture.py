@@ -104,6 +104,10 @@ STAR_QUERY = b"STR_BCAST" + bytes(7) + b"RQ1.0.0\x00" + b"\x00\x1c" + b"\x64\x31
 
 
 class Star(unittest.TestCase):
+    def test_firmware_query_reply(self):
+        reps = Responder("TM-T88V").replies(b"\x1b#*\n\x00")
+        self.assertEqual(reps, [("Star firmware query (ESC # *)", b"\x1b#*,TSP100IIILANVer2.2\n\x00")])
+
     def test_discovery_reply(self):
         self.assertTrue(star.is_query(STAR_QUERY))
         self.assertEqual(star.query_version(STAR_QUERY), "RQ1.0.0")

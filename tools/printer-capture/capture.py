@@ -48,6 +48,8 @@ class Responder:
 
     def __init__(self, model: str):
         self.model = model.encode("ascii", "replace")
+        # Reply format from a real TSP143IIIU capture: ESC # * , "TSP100IIIUVer1.9" LF NUL (tsp143-bridge).
+        self.star_fw = b"TSP100IIILANVer2.2"
 
     def replies(self, data: bytes) -> list[tuple[str, bytes]]:
         out: list[tuple[str, bytes]] = []
@@ -76,6 +78,9 @@ class Responder:
                                       0x44: b"000000000000"}.get(k, self.model) + b"\x00"
                     out.append((f"GS I {k}", rep))
                     i += 3; continue
+            if b == 0x1B and data[i + 1:i + 4] == b"#*\n":               # Star ESC # * LF NUL (model + firmware)
+                out.append(("Star firmware query (ESC # *)", b"\x1b#*," + self.star_fw + b"\n\x00"))
+                i += 5 if data[i + 4:i + 5] == b"\x00" else 4; continue
             if b == 0x1B and data[i + 1:i + 3] == b"\x06\x01":             # Star ESC ACK SOH
                 out.append(("Star status (ESC ACK SOH)", bytes([0x23, 0x86, 0, 0, 0, 0, 0, 0, 0])))
                 i += 3; continue
