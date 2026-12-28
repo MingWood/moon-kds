@@ -27,6 +27,7 @@
 | 4 | **UniFi check:** on the Wi-Fi network the tablets use, confirm *Client Device Isolation* is off and multicast/mDNS is not blocked | WS-1 | Screenshot of the SSID settings is enough |
 | 5 | **Review mockups** round 1 ([page](https://claude.ai/artifact/11Khifni86GGKmhwBeSawm): Espresso station, Expo, early-clear dialog) and round 2 ([page](https://claude.ai/artifact/S5Ezp7Q21LAji2Z29mG6RZ): order lookup, moving a misrouted item, formatting rules). Each page has "For you to decide" questions (5 in all). Sources in `docs/mockups/` | WS-3 | Comment on the pages or reply in chat |
 | 7 | **S1, capture what Square sends:** run the printer-capture tool on a laptop and point a test printer station at it, for each printer model including "Fresh KDS" (steps in `tools/README.md`, about 30–45 min outside service) | WS-1 | Tool ready. Biggest unknown in the project |
+| 8 | **Install the test app on the Galaxy Tab A11+** (steps in `app/README.md`), add it in Square as the Fresh KDS unit, send a kitchen ticket, and check it shows up parsed | WS-4 | Tell me what the screen shows, or what went wrong |
 | 6 | **Square developer app (D-018):** create a "Moon KDS" application in the Square Developer Dashboard (sandbox first) | WS-5 | I'll send step-by-step instructions; no secrets in chat |
 
 ### 0.2 Streams
@@ -55,6 +56,7 @@
 | 2026-12-28 | WS-2 | Parser handles mixed FOR HERE / TO GO tickets, quantities and wrapped modifiers (second real ticket). Moon KDS order numbers added (FR-ORD-13, D-027) |
 | 2026-12-28 | WS-4 | Ticket parser moved into the Kotlin core (`core:ingest`): real tickets become `OrderReceived` events, both ingest copies merge, items route via the catalog |
 | 2026-12-28 | WS-4 | Fresh KDS printer emulator in Kotlin (`core:printer`): search reply, status frames, tickets split on Star document markers. Tested over local sockets |
+| 2026-12-28 | WS-4 | Android app shell (`app/`): background service runs the Fresh KDS emulator, saves raw tickets, shows parsed tickets on a diagnostic screen. Debug APK built; not yet installed on a tablet (new item 8 in §0.1) |
 
 ---
 
