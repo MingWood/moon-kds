@@ -64,6 +64,27 @@ To re-read a capture later: `python3 capture.py decode captures/FILE.bin`
 
 ---
 
+## S1b: How does Fresh KDS present itself? (probe)
+
+Square fixes a printer's type when it's added, from what the device says about itself. To make the capture tool
+look like a Fresh KDS unit, we first record what a real Fresh KDS tablet says.
+
+1. On the test tablet, install and open **Fresh KDS**, and set it up as Square's KDS (as you would in the shop).
+   Keep it open with the screen on. Note its address (Fresh's settings, or UniFi *Client devices*).
+2. On the laptop (same Wi-Fi), with `printer-capture` copied over:
+   ```bash
+   cd printer-capture
+   python3 probe.py 192.168.4.226
+   ```
+   (use the Fresh tablet's address). It sends the Star and Epson printer searches the Terminal sends, asks which
+   network services it offers, checks which ports are open, and asks the printer questions Square asks.
+3. Send me the `probes` folder (zip it), or paste everything it printed.
+
+Optional: if you have the capture tool's `captures/discovery_udp3289.log`, add `--epson-log` with its path so the
+probe sends Square's exact Epson search.
+
+---
+
 ## S5: Two printers at once (printer-capture)
 
 Same as S1, with the tool running on **two devices** with different addresses (the laptop, plus a second laptop or an
