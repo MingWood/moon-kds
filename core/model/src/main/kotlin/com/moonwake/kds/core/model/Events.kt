@@ -17,7 +17,8 @@ data class Event(
 /** Where an order copy came from (§6.1). */
 enum class Source { PRINTER, SQUARE_API }
 
-enum class Fulfillment { HERE, TO_GO, UNKNOWN }
+/** MIXED: some items for here, some to go; see [Line.fulfillment]. */
+enum class Fulfillment { HERE, TO_GO, MIXED, UNKNOWN }
 
 /** One line item as ingested. */
 data class Line(
@@ -27,6 +28,8 @@ data class Line(
     val category: String? = null,
     val modifiers: List<String> = emptyList(),
     val note: String? = null,
+    /** Set when one ticket mixes FOR HERE and TO GO sections (FR-ORD-14). */
+    val fulfillment: Fulfillment? = null,
 )
 
 sealed interface Payload {
