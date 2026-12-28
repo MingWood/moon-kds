@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.36 |
+| **Status** | DRAFT, revision 0.37 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-28 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -808,6 +808,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 |---|---|---|
 | FR-CUS-01 | **Customer status board:** a screen facing customers (a spare tablet or TV by pickup) showing names or order numbers in two columns, "In progress" and "Ready". It updates live from the KDS, so a ticket moves to Ready the moment Expo clears it | Could be a read-only peer on the LAN, so it works without internet. A web page (PWA) is enough for it (§7.5) |
 | FR-CUS-02 | **"Your order is ready" text:** an SMS to the customer when Expo clears their order, if Square has a phone number | Needs a texting service (cost per message) and the internet; sent by Moon Cloud. Customer phone numbers fall under NFR-SEC-03 |
+| FR-ORD-15 | **Voided and edited orders:** when an order is voided or changed in Square, update or remove it on the tablets (via the API path, since the printer path sends no change tickets to Fresh KDS today) | Phase one handles these verbally, as the shop does with Fresh today (D-028) |
 
 ---
 
@@ -872,6 +873,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 2026-12-28 | D-025 | **A Samsung Galaxy Tab A11+ is the test tablet and the production Expo tablet**, which makes it an ingest tablet and the routing master. Losing it doesn't stop the shop: Barback keeps ingesting, every tablet keeps routing with the last rules (FR-RTE-09), and the master role moves to another tablet in two taps (FR-RTE-04) | Owner input (Ming) |
 | 2026-12-28 | D-026 | **S1 confirmed D-019: the "Fresh KDS" printer model receives text.** A device that answers Square's Star LAN search (UDP 22222) like Fresh KDS (manufacturer "Fresh", command set "Fresh", model "KDS"), greets with one Star status frame on TCP 9100 and answers status on 9101, is added by Square as a Fresh KDS unit and receives kitchen tickets as Star line-mode text. As a generic Star printer it receives raster images instead. OCR stays a contingency only. Moon KDS's ingest tablets will present themselves this way | S1 capture (Ming and Claude) |
 | 2026-12-28 | D-027 | **Moon KDS assigns order numbers** (FR-ORD-13). Square tickets carry none. The order key that matches printed copies and the API copy is derived from the ticket (register name, date and time to the second, customer, items), so both ingest tablets compute the same key on their own. The short display number is assigned by whichever ingest tablet sees the order first; if two assign the same number at once, the earlier event by HLC keeps it and the other order takes the next free one, so every tablet ends with the same numbers | Owner input (Ming) and S1 captures |
+| 2026-12-28 | D-028 | **Voids and edits are phase two** (§11.2, FR-ORD-15). Staff handle them verbally today, and Fresh KDS doesn't show them either | Owner input (Ming) |
 
 ---
 
@@ -914,3 +916,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.34 | 2026-12-28 | Label printer confirmed as Star mC-Label3 (A-09, §8, S8). Samsung Galaxy Tab A11+ is the test tablet and the master Expo tablet (D-025, §8, S9) |
 | 0.35 | 2026-12-28 | D-026: S1 confirms that the Fresh KDS printer model receives tickets as text; how Fresh presents itself to Square is recorded |
 | 0.36 | 2026-12-28 | FR-ORD-13 (Moon KDS order numbers, D-027) and FR-ORD-14 (ticket layout learned from S1 captures) |
+| 0.37 | 2026-12-28 | D-028: voided and edited orders moved to phase two (FR-ORD-15 in §11.2) |
