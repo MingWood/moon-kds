@@ -132,4 +132,29 @@ class LanTransportTest {
         assertEquals(DeviceId("tab-expo"), ShopCerts.deviceOf(back.cert))
         back.cert.verify(ca.cert.publicKey) // signed by the shop CA
     }
+
+    @Test
+    fun `two tablets with the same dev seed trust each other and find each other at run time`() {
+        val a = DeviceId("tab-a"); val b = DeviceId("tab-b")
+        val pa = freePort(); val pb = freePort()
+        // Each tablet derives the CA on its own, as two debug builds would.
+        val ta = Tablet(a, pa, InMemoryEventLog(), ShopCerts.issue(ShopCerts.devCa("seed-1"), a), emptyList()).start()
+        val tb = Tablet(b, pb, InMemoryEventLog(), ShopCerts.issue(ShopCerts.devCa("seed-1"), b), emptyList()).start()
+        assertEquals(ShopCerts.devCa("seed-1").cert.publicKey, ShopCerts.devCa("seed-1").cert.publicKey)
+        // Discovery tells each side about the other later (mDNS in the app). Only tab-a dials.
+        ta.transport.addPeer(PeerAddress(b, "127.0.0.1", pb))
+        tb.transport.addPeer(PeerAddress(a, "127.0.0.1", pa))
+        runBlocking { emit(ta, 3); emit(tb, 2) }
+        waitUntil("converge") { ta.log.size() == 5 && tb.log.size() == 5 }
+    }
+
+    @Test
+    fun `a different dev seed is a different shop`() {
+        val a = DeviceId("tab-a"); val b = DeviceId("tab-b")
+        val pa = freePort(); val pb = freePort()
+        val ta = Tablet(a, pa, InMemoryEventLog(), ShopCerts.issue(ShopCerts.devCa("seed-1"), a), listOf(PeerAddress(b, "127.0.0.1", pb))).start()
+        Tablet(b, pb, InMemoryEventLog(), ShopCerts.issue(ShopCerts.devCa("seed-2"), b), emptyList()).start()
+        runBlocking { delay(1_500) }
+        assertFalse(ta.node.status.value.peers[b]?.connected == true)
+    }
 }

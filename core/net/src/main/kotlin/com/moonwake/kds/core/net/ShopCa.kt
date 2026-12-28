@@ -86,6 +86,32 @@ object ShopCerts {
         return DeviceIdentity(device, kp.private, sign(b, ca.key), ca.cert)
     }
 
+    /**
+     * TEST ONLY. A shop CA whose key is derived from [seed], so every tablet running a debug
+     * build makes the same CA and they can sync without a pairing step. Anyone with the seed can
+     * issue certificates, so this must never be used in a shop build: real pairing replaces it.
+     */
+    fun devCa(seed: String, name: String = "Moon KDS DEV CA (test only)"): ShopCa {
+        val curve = org.bouncycastle.asn1.sec.SECNamedCurves.getByName("secp256r1")
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest("moon-kds-dev-ca|$seed".encodeToByteArray())
+        val d = BigInteger(1, digest).mod(curve.n.subtract(BigInteger.ONE)).add(BigInteger.ONE)
+        val q = curve.g.multiply(d).normalize()
+        val spec = java.security.AlgorithmParameters.getInstance("EC").run {
+            init(ECGenParameterSpec("secp256r1")); getParameterSpec(java.security.spec.ECParameterSpec::class.java)
+        }
+        val kf = java.security.KeyFactory.getInstance("EC")
+        val priv = kf.generatePrivate(java.security.spec.ECPrivateKeySpec(d, spec))
+        val pub = kf.generatePublic(java.security.spec.ECPublicKeySpec(
+            java.security.spec.ECPoint(q.affineXCoord.toBigInteger(), q.affineYCoord.toBigInteger()), spec))
+        val subject = X500Name("CN=$name")
+        val notBefore = 1767225600000L // 2026-01-01: fixed, so every tablet builds the same CA
+        val b = JcaX509v3CertificateBuilder(subject, BigInteger.ONE, Date(notBefore), Date(notBefore + 30L * 365 * DAY), subject, pub)
+            .addExtension(Extension.basicConstraints, true, BasicConstraints(0))
+            .addExtension(Extension.keyUsage, true, KeyUsage(KeyUsage.keyCertSign or KeyUsage.cRLSign))
+            .addExtension(Extension.subjectKeyIdentifier, false, JcaX509ExtensionUtils().createSubjectKeyIdentifier(pub))
+        return ShopCa(sign(b, priv), priv)
+    }
+
     /** The device id a certificate speaks for: its subject CN. */
     fun deviceOf(cert: X509Certificate): DeviceId {
         val rdn = X500Name.getInstance(cert.subjectX500Principal.encoded).getRDNs(BCStyle.CN).singleOrNull()

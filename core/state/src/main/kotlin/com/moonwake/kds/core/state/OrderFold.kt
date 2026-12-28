@@ -105,7 +105,7 @@ fun foldOrder(key: OrderKey, events: List<Event>, configAt: (Hlc) -> Config): Or
                 moved[p.line] = p.to
                 bumped[p.line] = false // a moved item starts fresh at its new station
             }
-            is Payload.ConfigChanged, is Payload.Unknown -> Unit
+            is Payload.ConfigChanged, is Payload.NumberAssigned, is Payload.Unknown -> Unit
         }
     }
 

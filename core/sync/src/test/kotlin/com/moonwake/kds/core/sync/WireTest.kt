@@ -58,6 +58,7 @@ class WireTest {
         Payload.ItemChecked(k, l) to """{"t":"item_checked","order":"tkt:abc","line":"li-0"}""",
         Payload.ItemUnchecked(k, l) to """{"t":"item_unchecked","order":"tkt:abc","line":"li-0"}""",
         Payload.TicketCleared(k) to """{"t":"ticket_cleared","order":"tkt:abc"}""",
+        Payload.NumberAssigned(k, "2026-12-28", 7) to """{"t":"number_assigned","order":"tkt:abc","day":"2026-12-28","number":7}""",
         Payload.ItemMoved(k, l, StationId("slow-bar")) to """{"t":"item_moved","order":"tkt:abc","line":"li-0","to":"slow-bar"}""",
         Payload.ConfigChanged(7, config) to """{"t":"config_changed","version":7,"config":{"routing":[{"match":{"field":"category","any_of":["Espresso"],"exact":true},"station":"espresso"}],"default_station":"expo","formatting":[{"id":"decaf","match":{"field":"modifier","any_of":["decaf"]},"label":"DECAF","color":"#7c4dff","priority":1,"stations":["espresso"],"enabled":true},{"id":"allergy","match":{"field":"note","any_of":["nut"]},"label":"NOTE","color":"#ff2e4d","priority":0,"stations":null,"enabled":false}],"timers":{"Pastry":{"yellow_s":120,"red_s":240}},"default_timers":{"yellow_s":180,"red_s":300}}}""",
     )

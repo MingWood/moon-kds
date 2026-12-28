@@ -1,4 +1,4 @@
-# Moon KDS app: first sideload test
+# Moon KDS app: sideload tests
 
 This first build makes the tablet act as a **Fresh KDS unit** for the Square Terminal (D-026), and shows
 every kitchen ticket it receives, already parsed. It is a diagnostic screen, not the final station UI.
@@ -107,6 +107,42 @@ Placeholders in this version:
   tickets don't carry Square categories yet. Moonbase will send the real config.
 - Orders live on this tablet only and are not kept across an app restart (only the raw tickets are, and
   they are replayed). Storage and sync between tablets come next.
+
+## 5. Version 0.2.0: orders on every tablet
+
+From 0.2.0 each ticket also becomes an order in the tablet's event log (SQLite, written to disk
+before anything is shown), with a Moon KDS number (#1–#999, starting again each day). Tablets on
+the same Wi-Fi find each other and keep their logs in step, so an order received on one shows on
+all of them, and a tablet that was off catches up when it comes back.
+
+- Each tablet gets a permanent id like `tab-1a2b3c` on first run. It's shown in the notification.
+- Tablets find each other with mDNS (`_moonkds._tcp`) and connect on TCP **7443**, encrypted, with
+  certificates from the shop CA.
+- **Test only:** debug builds all share a CA built into the app, so any two debug tablets trust
+  each other with no pairing step. Real pairing replaces this before the app goes into service.
+- Updating from 0.1.x: tickets saved by 0.1.x are imported into the log once, on first start.
+
+### Testing with two tablets
+
+1. Install 0.2.0 on both tablets and open it on each. Both must be on the shop Wi-Fi, not a guest
+   network, and on the same subnet.
+2. Pull down the notification on each tablet and note its id (`tab-…`).
+3. Only one tablet needs to be the Fresh KDS unit in Square for this test. Ring up an order.
+4. The order should appear on both tablets within a second or two, with the same number.
+5. Turn Wi-Fi off on the second tablet, ring up two more orders, then turn Wi-Fi back on. The
+   second tablet should catch up within a few seconds.
+6. Power-cut test: ring up an order, then hold the power button and restart the tablet straight
+   away. After it boots the order must still be there.
+
+If the tablets don't find each other (some routers block mDNS), give them each other's address by
+hand. With a USB cable and adb, on each tablet:
+
+```bash
+adb shell "run-as com.moonwake.kds sh -c 'echo \"tab-1a2b3c 192.168.4.226\" > files/peers.txt'"
+```
+
+Put the *other* tablet's id and IP in each file (one tablet per line), then force-stop and reopen
+the app. Sync logs: `adb logcat -s MoonKdsSync`.
 
 ## Troubleshooting
 

@@ -58,7 +58,10 @@ class LanTransport(
     /** Dead-peer detection: a ping every this many seconds, dropped after no pong. */
     private val pingIntervalS: Int = 10,
 ) {
-    private val peers = peers.filter { it.device != identity.device }
+    /** Where each peer was last seen; [addPeer] updates it (mDNS, a settings file, a test). */
+    private val peers = ConcurrentHashMap<DeviceId, PeerAddress>().apply {
+        peers.filter { it.device != identity.device }.forEach { put(it.device, it) }
+    }
     private val sslContext = sslContext(identity)
     private val serverLinks = ConcurrentHashMap<WebSocket, WsLink>()
     private val clients = ConcurrentHashMap<DeviceId, WebSocketClient>()
@@ -79,8 +82,28 @@ class LanTransport(
             connectionLostTimeout = pingIntervalS
             start()
         }
-        for (p in peers) if (identity.device < p.device) jobs += scope.launch { dialForever(p) }
+        peers.keys.forEach { startDialling(it) }
     }
+
+    /**
+     * Adds a peer, or updates its address (a tablet can move to another IP). Dialling starts at
+     * once if this device is the one that dials ([identity] has the smaller id).
+     */
+    fun addPeer(p: PeerAddress) {
+        if (p.device == identity.device) return
+        val old = peers.put(p.device, p)
+        if (old == null && running) startDialling(p.device)
+        if (old != null && old != p) clients[p.device]?.let { runCatching { it.close() } } // redial at the new address
+    }
+
+    fun peerAddresses(): List<PeerAddress> = peers.values.toList()
+
+    @Synchronized
+    private fun startDialling(device: DeviceId) {
+        if (identity.device < device && dialling.add(device)) jobs += scope.launch { dialForever(device) }
+    }
+
+    private val dialling = HashSet<DeviceId>()
 
     /** Closes the listener and every link. Safe to call more than once. */
     fun stop() {
@@ -88,6 +111,7 @@ class LanTransport(
         running = false
         jobs.forEach { it.cancel() }
         jobs.clear()
+        synchronized(this) { dialling.clear() }
         clients.values.forEach { runCatching { it.close() } }
         clients.clear()
         runCatching { server?.stop(1_000) }
@@ -96,8 +120,9 @@ class LanTransport(
         server = null
     }
 
-    private suspend fun dialForever(p: PeerAddress) {
+    private suspend fun dialForever(device: DeviceId) {
         while (scope.isActive && running) {
+            val p = peers[device] ?: break
             val link = runCatching { dial(p) }.getOrNull()
             if (link != null) node.attach(link).join()
             delay(redialMs + Random.nextLong(redialMs / 2 + 1))

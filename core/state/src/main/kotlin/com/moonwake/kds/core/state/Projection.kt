@@ -20,6 +20,9 @@ class Projection(private val initialConfig: Config = Config()) {
     private val configs = ArrayList<Event>() // ConfigChanged events, kept sorted by HLC
     private val views = HashMap<OrderKey, OrderView>()
 
+    /** Display numbers (FR-ORD-13), resolved from every claim seen so far. */
+    val numbers = DisplayNumbers()
+
     /** Returns false if the event was already applied (duplicates are harmless). */
     fun apply(event: Event): Boolean {
         if (!seen.add(event.id)) return false
@@ -33,6 +36,7 @@ class Projection(private val initialConfig: Config = Config()) {
                 byOrder.getOrPut(p.order) { ArrayList() }.add(event)
                 refold(p.order)
             }
+            is Payload.NumberAssigned -> numbers.add(event)
             is Payload.Unknown -> Unit // newer event type: kept in the log, not shown
         }
         return true
@@ -47,6 +51,15 @@ class Projection(private val initialConfig: Config = Config()) {
         configs.lastOrNull { it.hlc < hlc }?.let { (it.payload as Payload.ConfigChanged).config } ?: initialConfig
 
     fun order(key: OrderKey): OrderView? = views[key]
+
+    fun displayNumber(key: OrderKey): Int? = numbers.numberOf(key)
+
+    /**
+     * Orders this [device] must number: it ingested the first copy (by HLC) and no claim for the
+     * order stands, either because none was made yet or because it lost a clash.
+     */
+    fun ordersToNumber(device: com.moonwake.kds.core.model.DeviceId): List<OrderView> =
+        views.values.filter { it.firstSeen.device == device && numbers.numberOf(it.key) == null }.sortedBy { it.firstSeen }
 
     /** Every known order, sorted by key: a canonical snapshot for comparing tablets. */
     fun snapshot(): List<OrderView> = views.values.sortedBy { it.key }
