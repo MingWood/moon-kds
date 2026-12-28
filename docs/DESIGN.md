@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.34 |
+| **Status** | DRAFT, revision 0.35 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-28 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -50,6 +50,7 @@
 | 2026-12-28 | WS-1 | Label printer is a Star mC-Label3. Test and master Expo tablet is a Samsung Galaxy Tab A11+ (D-025) |
 | 2026-12-28 | WS-4 | Core engine started: event model, order state and sync protocol, with 20 passing tests including the shop simulation |
 | 2026-12-28 | WS-1 | S1 first result: once the capture tool answered Star discovery and the firmware query, the Terminal listed it as a Star TSP143IIILAN and printed to it. As a Star printer, Square sends tickets as **raster images**. The Fresh KDS model (text, D-019) is next to try |
+| 2026-12-28 | WS-1 | **S1 key result ✅: as a Fresh KDS unit, the Terminal sends tickets as plain text** (Star line-mode commands, no image). Fresh presents itself through Star's LAN search with manufacturer "Fresh", model "KDS" (recorded with `probe.py`); the capture tool now copies it (D-026) |
 
 ---
 
@@ -865,6 +866,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 2026-12-27 | D-023 | **Q-LEGAL-1 (Square ToS review) and Q-PART-1 (Square partner program) are deferred to a later phase.** They no longer block M0 or the build | Owner decision (Ming) |
 | 2026-12-27 | D-024 | **Customer status board and ready texts are not in the first pass**; both are kept as phase two candidates (§11.2) (Q-CUS) | Owner decision (Ming): interesting, not necessary yet |
 | 2026-12-28 | D-025 | **A Samsung Galaxy Tab A11+ is the test tablet and the production Expo tablet**, which makes it an ingest tablet and the routing master. Losing it doesn't stop the shop: Barback keeps ingesting, every tablet keeps routing with the last rules (FR-RTE-09), and the master role moves to another tablet in two taps (FR-RTE-04) | Owner input (Ming) |
+| 2026-12-28 | D-026 | **S1 confirmed D-019: the "Fresh KDS" printer model receives text.** A device that answers Square's Star LAN search (UDP 22222) like Fresh KDS (manufacturer "Fresh", command set "Fresh", model "KDS"), greets with one Star status frame on TCP 9100 and answers status on 9101, is added by Square as a Fresh KDS unit and receives kitchen tickets as Star line-mode text. As a generic Star printer it receives raster images instead. OCR stays a contingency only. Moon KDS's ingest tablets will present themselves this way | S1 capture (Ming and Claude) |
 
 ---
 
@@ -905,3 +907,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.32 | 2026-12-27 | All open questions resolved or deferred: closed Q-A-01..06 and marked Q-OFF-1 as decided. Only Q-LEGAL-1 and Q-PART-1 remain, deferred (D-023); the rest are M0 spike checks |
 | 0.33 | 2026-12-28 | Added §0 Work streams tracker: what is waiting on Ming, seven parallel streams (WS-1..WS-7) and a log |
 | 0.34 | 2026-12-28 | Label printer confirmed as Star mC-Label3 (A-09, §8, S8). Samsung Galaxy Tab A11+ is the test tablet and the master Expo tablet (D-025, §8, S9) |
+| 0.35 | 2026-12-28 | D-026: S1 confirms that the Fresh KDS printer model receives tickets as text; how Fresh presents itself to Square is recorded |
