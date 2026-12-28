@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from capture import hexdump, mdns_names  # noqa: E402
 
 STAR_QUERY = b"STR_BCAST" + bytes(7) + b"RQ1.0.0\x00" + b"\x00\x1c" + b"\x64\x31"
-EPSON_QUERY = b"EPSONQ\x03\x00\x00\x00\x00\x00\x00\x00"  # replaced by Square's own if --epson-log given
+EPSON_QUERY = b"EPSONQ" + bytes(8)  # exactly what the Square Terminal sends (captured 2026-12-27)
 TCP_PORTS = [80, 443, 515, 631, 1865, 8008, 8080, 8443, 9100, 9101, 9102, 9103, 22222, 3289]
 TCP_QUESTIONS = [
     ("Star firmware query (ESC # * LF NUL)", b"\x1b#*\n\x00"),
