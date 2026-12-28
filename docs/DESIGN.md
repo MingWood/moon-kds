@@ -49,6 +49,7 @@
 | 2026-12-28 | WS-3 | Mockups round 2 ready: order lookup, move a misrouted item, formatting rules |
 | 2026-12-28 | WS-1 | Label printer is a Star mC-Label3. Test and master Expo tablet is a Samsung Galaxy Tab A11+ (D-025) |
 | 2026-12-28 | WS-4 | Core engine started: event model, order state and sync protocol, with 20 passing tests including the shop simulation |
+| 2026-12-28 | WS-1 | S1 first result: once the capture tool answered Star discovery and the firmware query, the Terminal listed it as a Star TSP143IIILAN and printed to it. As a Star printer, Square sends tickets as **raster images**. The Fresh KDS model (text, D-019) is next to try |
 
 ---
 
