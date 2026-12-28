@@ -13,8 +13,8 @@ android {
         applicationId = "com.moonwake.kds"
         minSdk = 26          // Android 8.0: covers the URAO (Android 16), Galaxy Tab S6 Lite and Tab A11+
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
     }
 
     buildTypes {
@@ -31,9 +31,13 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // BouncyCastle jars each carry these; not needed at run time.
+        resources.excludes += "/META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+        resources.excludes += "/META-INF/versions/*/module-info.class"
     }
 }
 
@@ -42,6 +46,8 @@ dependencies {
     implementation(project(":core:state"))
     implementation(project(":core:ingest"))
     implementation(project(":core:printer"))
+    implementation(project(":core:engine"))
+    implementation(project(":core:net"))
 
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")

@@ -54,7 +54,14 @@ class PrinterService : Service() {
 
     private fun startServer() {
         val s = PrinterServer(
-            onTicket = { data, from -> TicketStore.received(data, from) },
+            onTicket = { data, from ->
+                TicketStore.received(data, from) // raw bytes on disk first (FR-ORD-12)
+                try {
+                    KdsApp.ingest(data)           // then the order event, durable and synced
+                } catch (e: Exception) {
+                    Log.e(TAG, "Ticket saved but not ingested", e)
+                }
+            },
             log = { msg ->
                 Log.i(TAG, msg)
                 if (msg.startsWith("Answered printer search")) {
@@ -92,7 +99,7 @@ class PrinterService : Service() {
         val n: Notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(com.moonwake.kds.R.drawable.ic_stat_printer)
             .setContentTitle("Moon KDS is receiving tickets")
-            .setContentText("Acting as a Fresh KDS unit for the Square Terminal")
+            .setContentText("Fresh KDS unit for the Square Terminal · tablet ${KdsApp.deviceName ?: "?"}")
             .setContentIntent(open)
             .setOngoing(true)
             .build()
