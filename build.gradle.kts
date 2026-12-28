@@ -1,8 +1,14 @@
 plugins {
     kotlin("jvm") version "2.0.21" apply false
+    // Android app (only built where an Android SDK is present; see settings.gradle.kts).
+    id("com.android.application") version "8.7.3" apply false
+    kotlin("android") version "2.0.21" apply false
+    kotlin("plugin.compose") version "2.0.21" apply false
 }
 
 subprojects {
+    // The Android app configures itself; everything else is a pure-Kotlin JVM module.
+    if (path == ":app") return@subprojects
     apply(plugin = "org.jetbrains.kotlin.jvm")
 
     group = "com.moonwake.kds"

@@ -2,6 +2,7 @@ rootProject.name = "moon-kds"
 
 pluginManagement {
     repositories {
+        google()
         gradlePluginPortal()
         mavenCentral()
     }
@@ -9,6 +10,7 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        google()
         mavenCentral()
     }
 }
@@ -17,3 +19,7 @@ dependencyResolutionManagement {
 // so the same code can run on the tablets and in cloud-server (D-008, §7.5.4).
 // core:printer uses java.net sockets, which Android supports; everything else is pure Kotlin.
 include(":core:model", ":core:state", ":core:sync", ":core:ingest", ":core:printer")
+
+// Android app: included only where an Android SDK is configured, so the core builds anywhere.
+if (System.getenv("ANDROID_HOME") != null || System.getenv("ANDROID_SDK_ROOT") != null ||
+    file("local.properties").let { it.exists() && it.readText().contains("sdk.dir") }) include(":app")
