@@ -175,5 +175,44 @@ class Star(unittest.TestCase):
         self.assertEqual(len(frames), 2)  # one when ASB was enabled, one after the ETB
 
 
+class FreshTicket(unittest.TestCase):
+    """Real kitchen ticket sent by a Square Terminal to a Fresh KDS unit (2026-12-27)."""
+    data = (HERE / "tests" / "fixtures" / "fresh_kitchen_ticket_1.bin").read_bytes()
+
+    def test_detected_as_star_line_mode(self):
+        import starline
+        self.assertTrue(starline.is_star_line_mode(self.data))
+
+    def test_styles(self):
+        import starline
+        lines = {l.text.strip(): l for l in starline.decode_lines(self.data)}
+        self.assertTrue(lines["Ming"].bold)
+        self.assertTrue(lines["No Trout Roe"].highlight)
+        self.assertFalse(lines["Tomato Toast"].highlight)
+        self.assertFalse(lines["- some custom"].bold)
+
+    def test_parse(self):
+        import ticket
+        t = ticket.parse(self.data)
+        self.assertEqual((t.customer, t.date, t.time, t.fulfilment),
+                         ("Ming", "December 27, 2026", "10:48:48 PM", "TO GO"))
+        self.assertEqual([(i.qty, i.name) for i in t.items], [
+            (1, "Hummus Roasted Tomato Toast"), (1, "Egg Sando"),
+            (1, "CryoMilk Cortado"), (1, "Cardamom Orange Latte")])
+        self.assertEqual(t.items[1].modifiers, ["No Trout Roe"])
+        self.assertEqual(t.items[2].modifiers, ["Extra Hot", "Dark Roast"])
+        self.assertEqual(t.items[3].modifiers, ["Regular Ice", "0% Sweet", "Almond Milk", "Add Single shot"])
+        self.assertEqual(t.items[3].notes, ["some custom notess"])
+        self.assertEqual(t.footer, ["tesdt", "Square Register 0273"])
+        self.assertEqual(t.unparsed, [])
+
+    def test_decode_command(self):
+        out = subprocess.run([sys.executable, str(HERE / "capture.py"), "decode",
+                              str(HERE / "tests" / "fixtures" / "fresh_kitchen_ticket_1.bin")],
+                             capture_output=True, text=True).stdout
+        self.assertIn("[**No Trout Roe**]", out)
+        self.assertIn('"customer": "Ming"', out)
+
+
 if __name__ == "__main__":
     unittest.main()

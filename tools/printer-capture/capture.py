@@ -25,6 +25,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from escpos import decode, image_to_png  # noqa: E402
 import star  # noqa: E402
+import json  # noqa: E402
+import starline  # noqa: E402
+import ticket  # noqa: E402
 
 LOCK = threading.Lock()
 
@@ -100,10 +103,39 @@ def save_job(out: Path, peer: str, port: int, data: bytes, asked: list[str], etb
     Path(str(base) + ".txt").write_text("\n".join(head) + rep.summary() + "\n")
     for k, img in enumerate(rep.images, 1):
         base.with_name(base.name + f"_img{k}.png").write_bytes(image_to_png(img))
+    if starline.is_star_line_mode(data) and not rep.images:
+        star_report(base, data)
+        return
     log(f"Saved {base.name}.*  ->  {rep.verdict}")
     for line in rep.text_lines[:12]:
         if line.strip():
             log(f"    | {line}")
+
+
+def star_text(data: bytes) -> tuple[str, dict]:
+    """Star line-mode ticket: styled lines and the parsed order."""
+    counts: dict[str, int] = {}
+    lines = starline.decode_lines(data, counts)
+    order = ticket.parse_lines(lines).to_dict()
+    out = ["Verdict: TEXT (Star line mode, as sent to a Fresh KDS unit)",
+           "Commands seen: " + ", ".join(f"{k} x{v}" for k, v in sorted(counts.items())), "",
+           "---- Ticket text (**bold**, [highlighted]) ----"] + [l.marked() for l in lines] + [
+           "", "---- Parsed order ----", json.dumps(order, indent=2)]
+    return "\n".join(out) + "\n", order
+
+
+def star_report(base: Path, data: bytes) -> None:
+    text, order = star_text(data)
+    p = Path(str(base) + ".txt")
+    p.write_text(p.read_text().split("Verdict:")[0] + text)
+    log(f"Saved {base.name}.*  ->  TEXT (Star line mode). Parsed order:")
+    head = " · ".join(x for x in (order["customer"], order["fulfilment"], order["time"]) if x)
+    log(f"    {head}")
+    for it in order["items"]:
+        extra = ", ".join(it["modifiers"] + [f'note: {n}' for n in it["notes"]])
+        log(f"    {it['qty']} x {it['name']}" + (f"  ({extra})" if extra else ""))
+    if order["unparsed"]:
+        log(f"    ⚠ lines not understood: {order['unparsed']}")
 
 
 STAR = star.StarPrinterState()
@@ -328,6 +360,8 @@ def main() -> None:
     if a.cmd == "decode":
         data = Path(a.file).read_bytes()
         rep = decode(data)
+        if starline.is_star_line_mode(data) and not rep.images:
+            print(star_text(data)[0]); return
         print(rep.summary())
         for k, img in enumerate(rep.images, 1):
             p = Path(a.file).with_name(Path(a.file).stem + f"_img{k}.png")

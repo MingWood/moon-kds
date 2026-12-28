@@ -51,6 +51,7 @@
 | 2026-12-28 | WS-4 | Core engine started: event model, order state and sync protocol, with 20 passing tests including the shop simulation |
 | 2026-12-28 | WS-1 | S1 first result: once the capture tool answered Star discovery and the firmware query, the Terminal listed it as a Star TSP143IIILAN and printed to it. As a Star printer, Square sends tickets as **raster images**. The Fresh KDS model (text, D-019) is next to try |
 | 2026-12-28 | WS-1 | **S1 key result ✅: as a Fresh KDS unit, the Terminal sends tickets as plain text** (Star line-mode commands, no image). Fresh presents itself through Star's LAN search with manufacturer "Fresh", model "KDS" (recorded with `probe.py`); the capture tool now copies it (D-026) |
+| 2026-12-28 | WS-2 | Capture tool decodes Star line mode and parses kitchen tickets into orders (draft parser, `tools/printer-capture/ticket.py`), tested on the first real ticket: customer, time, fulfilment, items, modifiers (highlighted) and notes all read correctly. To port to Kotlin for the ingest tablets |
 
 ---
 
