@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.33 |
+| **Status** | DRAFT, revision 0.34 |
 | **Owner** | Moonwake Roasters |
 | **Last updated** | 2026-12-28 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
@@ -21,9 +21,9 @@
 ### 0.1 Waiting on Ming
 | # | What | Stream | Notes |
 |---|---|---|---|
-| 1 | **Confirm tablet details:** how many URAO and how many Samsung tablets; the Samsung's Android version; the URAO's physical RAM (*Settings › About tablet*) | WS-1 | Quick, no tools needed |
+| 1 | **Confirm tablet details:** how many URAO and how many Galaxy Tab S6 Lite tablets; the Android version on the Galaxy Tab A11+ and S6 Lite; the URAO's physical RAM (*Settings › About tablet*) | WS-1 | Quick, no tools needed |
 | 2 | **S2, offline printing:** unplug the modem's cable line *and* cellular backup (or pull the WAN cable from the UniFi gateway) during a quiet moment, take a test order in Square's Offline Mode, and note whether Fresh's tablets still receive the ticket | WS-1 | Fresh's existing printer stations are enough for this; no new tools |
-| 3 | **S8, label printer:** read the Star model off its label, say whether it has an Ethernet port, then run the ping logger for an hour or two during a busy period (steps in `tools/README.md`) | WS-1 | Tool ready |
+| 3 | **S8, label printer (Star mC-Label3, model ✔):** say whether this unit is on Ethernet or Wi-Fi, then run the ping logger for an hour or two during a busy period (steps in `tools/README.md`) | WS-1 | Tool ready |
 | 4 | **UniFi check:** on the Wi-Fi network the tablets use, confirm *Client Device Isolation* is off and multicast/mDNS is not blocked | WS-1 | Screenshot of the SSID settings is enough |
 | 5 | **Review mockups** round 1 ([page](https://claude.ai/artifact/11Khifni86GGKmhwBeSawm): Espresso station, Expo, early-clear dialog) and round 2 ([page](https://claude.ai/artifact/S5Ezp7Q21LAji2Z29mG6RZ): order lookup, moving a misrouted item, formatting rules). Each page has "For you to decide" questions (5 in all). Sources in `docs/mockups/` | WS-3 | Comment on the pages or reply in chat |
 | 7 | **S1, capture what Square sends:** run the printer-capture tool on a laptop and point a test printer station at it, for each printer model including "Fresh KDS" (steps in `tools/README.md`, about 30–45 min outside service) | WS-1 | Tool ready. Biggest unknown in the project |
@@ -47,6 +47,7 @@
 | 2026-12-28 | WS-3 | Mockups round 1 ready for review |
 | 2026-12-28 | WS-2 | Printer-capture tool and ping logger ready (`tools/`); S1 and S8 can run |
 | 2026-12-28 | WS-3 | Mockups round 2 ready: order lookup, move a misrouted item, formatting rules |
+| 2026-12-28 | WS-1 | Label printer is a Star mC-Label3. Test and master Expo tablet is a Samsung Galaxy Tab A11+ (D-025) |
 
 ---
 
@@ -166,7 +167,7 @@ option to show open (unpaid) checks.
 | A-04 | Peak volume of about 60–120 orders per hour, 1–8 items per order | ✔ accepted as the working figure (2026-12-27) |
 | A-05 | **One register (the Terminal), no online orders.** Every order is in person on the Terminal | ✔ confirmed (2026-12-26) |
 | A-08 | Today, kitchen tickets and labels fire **only after the customer pays and tips**, which adds delay before the bar sees an order (see §4.9.1) | ✔ confirmed (2026-12-26) |
-| A-09 | Drink labels print on a **Star Micronics Wi-Fi label printer** (model unknown) that sometimes takes **5–10 s** to print. Fresh KDS tablets on Square printer profiles get tickets more reliably | ✔ reported (2026-12-26); model ❓ |
+| A-09 | Drink labels print on a **Star Micronics mC-Label3** label printer (model confirmed 2026-12-28) that sometimes takes **5–10 s** to print. Fresh KDS tablets on Square printer profiles get tickets more reliably | ✔ reported (2026-12-26); model ❓ |
 | A-06 | **Stations: Espresso, Slow Bar, Slow Bar Barback, Food, Barback, Expo** (six). Expo and Barback are the ingest tablets (D-015). **Naming:** use exactly these names: "Barback" (one word, capital B, never "bar back"), "Slow Bar", "Slow Bar Barback". "Barback" on its own always means the ingest tablet, never Slow Bar Barback | ✔ confirmed (2026-12-27) |
 | A-07 | Staff are not technical, so setup and recovery must be guided and run from the tablets | ✔ assumed |
 
@@ -677,12 +678,12 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 
 | Item | Proposal | ❓ |
 |---|---|---|
-| Tablets | **In use today:** mostly URAO 10.1" tablets, plus **one or two Samsung Galaxy Tab S6 Lite 10.4"** (Android version and screen resolution to confirm). Confirm the exact count of each. **URAO:** **Android 16**, octa-core, 128 GB storage, **1280×800 IPS**. RAM was given as "36 GB", which is likely a mishearing; confirm the physical RAM (budget tablets often list physical plus virtual RAM). **Both models are design and test targets**: layouts must work on both screens, and S9 runs on both. Replacements should be one of these or better. Proposal: once S9 shows which model is more reliable, use that model for the two critical ingest tablets (Expo, Barback). The Samsung has a built-in battery protection limit, which is one point in its favour. Watch-outs for a budget brand, checked in S9: aggressive background-app killing, Wi-Fi drop-outs, whether Google Play services are present, hardware-backed Keystore, and charge limiting | ✔ known (Q-HW); RAM to confirm |
+| Tablets | **Test and master Expo tablet: Samsung Galaxy Tab A11+** (11"; Android version and resolution to confirm). It is the first device for S9 and development, and in production it is the **Expo** tablet, which is also an ingest tablet (D-015) and the **routing master** (FR-RTE-09) (D-025). **Also in use:** mostly URAO 10.1" tablets, plus **one or two Samsung Galaxy Tab S6 Lite 10.4"** (Android version and screen resolution to confirm). Confirm the exact count of each. **URAO:** **Android 16**, octa-core, 128 GB storage, **1280×800 IPS**. RAM was given as "36 GB", which is likely a mishearing; confirm the physical RAM (budget tablets often list physical plus virtual RAM). **Both models are design and test targets**: layouts must work on both screens, and S9 runs on both. Replacements should be one of these or better. Proposal: once S9 shows which model is more reliable, use that model for the two critical ingest tablets (Expo, Barback). The Samsung has a built-in battery protection limit, which is one point in its favour. Watch-outs for a budget brand, checked in S9: aggressive background-app killing, Wi-Fi drop-outs, whether Google Play services are present, hardware-backed Keystore, and charge limiting | ✔ known (Q-HW); RAM to confirm |
 | Mounts | VESA or under-cabinet arms, splash-resistant cases | |
 | Power | Always-on chargers; battery-protection mode (charge to 85%) where the device supports it. If the URAO has no charge limit, use a smart plug or timer to cycle charging, since a battery held at 100% all day can swell | Check in S9 |
 | Network | **Existing:** Comcast Business modem with built-in cellular backup, into a UniFi Dream gateway (D-022). KDS tablets on one SSID/VLAN with client device isolation **off** and multicast (mDNS) allowed on that network; ideally a UPS on the modem and gateway | Confirm UniFi SSID settings in M0 |
 | ~~Optional~~ | ~~Raspberry Pi 5 / mini-PC as an always-on peer and ingestor~~: not needed (D-021) | — |
-| Label printer | Star Micronics Wi-Fi label printer, model unknown. Prefer Ethernet if it has a port; fixed IP; Wi-Fi power saving off (§4.9.3) | Which model? Ethernet port? Liner-free stock? |
+| Label printer | **Star Micronics mC-Label3** (confirmed). ⚠ To verify in S8: which network ports this unit has (Ethernet, Wi-Fi), StarXpand SDK support for it, and its liner-free / variable-length label settings. Prefer Ethernet if it has a port; fixed IP; Wi-Fi power saving off (§4.9.3) | Which model? Ethernet port? Liner-free stock? |
 | Buttons | **Parked (D-016)**, not in the MVP. Options and trade-offs are kept in §11.1 | — |
 
 ---
@@ -706,8 +707,8 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 5. **S5, multi-printer behaviour:** Terminal with 2 ingest printers. Are both printed in parallel? Is there a retry if one is down? Error pop-ups on the Terminal?
 6. **S6, button reliability (parked, D-016; not run for the MVP):** at the real bar location during service hours, compare wired USB, a BT keypad and an ESP32 Wi-Fi prototype. Run 1,000 presses each, including presses after 5/30/120 min idle, a microwave or blender running, and a router reboot. Measure missed and duplicate presses, latency, and reconnect time against FR-INP-16.
 7. **S7, Send & Stay:** confirm whether Send & Stay works on the Terminal and whether it needs Square Plus/Premium. Check that Fresh KDS (and the printer path) receives the fired ticket, items added after Stay, and voids.
-8. **S8, label printer:** identify the Star model. Run a continuous ping during a rush, then repeat with Wi-Fi power saving off and with Ethernet if available. Print a compact variable-length label from a tablet via StarXpand and confirm the cut. Confirm whether the Star accepts a second connection while Square is also printing to it.
-9. **S9, shop tablet check (URAO 10.1" Android 16, and Samsung Galaxy Tab S6 Lite 10.4"):** on each model, run the app's foreground service with the printer listener (TCP 9100) and sync for a full 12 h day, screen on and plugged in, and confirm Android never kills it. Check mDNS discovery, Wi-Fi stability and reconnect, Keystore (hardware-backed or not), whether Google Play services are present, charge limiting, and rendering speed with 50+ tickets (NFR-PERF-01).
+8. **S8, label printer (Star mC-Label3):** Run a continuous ping during a rush, then repeat with Wi-Fi power saving off and with Ethernet if available. Print a compact variable-length label from a tablet via StarXpand and confirm the cut. Confirm whether the Star accepts a second connection while Square is also printing to it.
+9. **S9, shop tablet check (Samsung Galaxy Tab A11+ first, then URAO 10.1" Android 16 and Samsung Galaxy Tab S6 Lite 10.4"):** on each model, run the app's foreground service with the printer listener (TCP 9100) and sync for a full 12 h day, screen on and plugged in, and confirm Android never kills it. Check mDNS discovery, Wi-Fi stability and reconnect, Keystore (hardware-backed or not), whether Google Play services are present, charge limiting, and rendering speed with 50+ tickets (NFR-PERF-01).
 
 | M | Scope | Exit criteria |
 |---|---|---|
@@ -861,6 +862,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 2026-12-27 | D-022 | **Internet backup already exists:** the Comcast Business modem's cellular backup feeds the UniFi Dream gateway; no extra LTE modem (Q-OFF-2) | Owner input (Ming) |
 | 2026-12-27 | D-023 | **Q-LEGAL-1 (Square ToS review) and Q-PART-1 (Square partner program) are deferred to a later phase.** They no longer block M0 or the build | Owner decision (Ming) |
 | 2026-12-27 | D-024 | **Customer status board and ready texts are not in the first pass**; both are kept as phase two candidates (§11.2) (Q-CUS) | Owner decision (Ming): interesting, not necessary yet |
+| 2026-12-28 | D-025 | **A Samsung Galaxy Tab A11+ is the test tablet and the production Expo tablet**, which makes it an ingest tablet and the routing master. Losing it doesn't stop the shop: Barback keeps ingesting, every tablet keeps routing with the last rules (FR-RTE-09), and the master role moves to another tablet in two taps (FR-RTE-04) | Owner input (Ming) |
 
 ---
 
@@ -900,3 +902,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.31 | 2026-12-27 | Resolved Q-HW: the shop's tablets are mostly URAO 10.1" Android 16, 1280×800 (RAM to confirm). Added spike S9 for the tablet, a charging note, and set the layout and performance targets to this tablet. Added the one or two Samsung Galaxy Tab S6 Lite 10.4" tablets as a second target model |
 | 0.32 | 2026-12-27 | All open questions resolved or deferred: closed Q-A-01..06 and marked Q-OFF-1 as decided. Only Q-LEGAL-1 and Q-PART-1 remain, deferred (D-023); the rest are M0 spike checks |
 | 0.33 | 2026-12-28 | Added §0 Work streams tracker: what is waiting on Ming, seven parallel streams (WS-1..WS-7) and a log |
+| 0.34 | 2026-12-28 | Label printer confirmed as Star mC-Label3 (A-09, §8, S8). Samsung Galaxy Tab A11+ is the test tablet and the master Expo tablet (D-025, §8, S9) |
