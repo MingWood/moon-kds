@@ -121,6 +121,16 @@ class Star(unittest.TestCase):
         self.assertEqual(r[0xCC:0xCC + 24], b"TSP143IIILAN (STR_T-001)")
         self.assertEqual(r[0x10C:0x113], b"PRINTER")
 
+    def test_fresh_and_mimic_replies(self):
+        mac = bytes.fromhex("020011223344")
+        r = star.fresh_kds_reply("192.168.4.226", mac)
+        self.assertEqual(len(r), 302)
+        self.assertEqual(r[0x8C:0x91], b"Fresh"); self.assertEqual(r[0xCC:0xCF], b"KDS")
+        self.assertEqual(socket.inet_ntoa(r[0x58:0x5C]), "192.168.4.226")
+        m = star.mimic_reply(r, "10.0.0.9", bytes(6))
+        self.assertEqual(socket.inet_ntoa(m[0x58:0x5C]), "10.0.0.9")
+        self.assertEqual(m[0x8C:], r[0x8C:])
+
     def test_etb_counter_bits(self):
         for c in range(32):
             b7 = star.encode_etb(c)

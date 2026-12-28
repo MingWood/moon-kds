@@ -173,7 +173,7 @@ def serve_tcp(port: int, out: Path, responder: Responder, idle: float) -> None:
 
 
 # ---------------------------------------------------------------- discovery sniffers
-STAR_MODEL = {"full": "TSP143IIILAN", "answer": True}
+STAR_MODEL = {"full": "TSP143IIILAN", "answer": True, "fresh": False, "mimic": None, "mimic_name": ""}
 SHOW_MDNS = {"on": False}
 
 
@@ -213,9 +213,14 @@ def serve_udp(port: int, out: Path, mcast: str | None = None, label: str = "") -
             if ip is None:
                 log(f"Star discovery from {addr[0]}: no route back, not answering")
                 continue
-            s.sendto(star.discovery_reply(ip, MAC, STAR_MODEL["full"]), addr)  # must come from port 22222
-            log(f"Star discovery ({star.query_version(data)}) from {addr[0]} -> answered as "
-                f"Star {STAR_MODEL['full']} at {ip}")
+            if STAR_MODEL["mimic"] is not None:
+                reply, who = star.mimic_reply(STAR_MODEL["mimic"], ip, MAC), STAR_MODEL["mimic_name"]
+            elif STAR_MODEL["fresh"]:
+                reply, who = star.fresh_kds_reply(ip, MAC), "Fresh KDS"
+            else:
+                reply, who = star.discovery_reply(ip, MAC, STAR_MODEL["full"]), f"Star {STAR_MODEL['full']}"
+            s.sendto(reply, addr)  # must come from port 22222
+            log(f"Star discovery ({star.query_version(data)}) from {addr[0]} -> answered as {who} at {ip}")
         else:
             log(f"{label} packet from {addr[0]} ({len(data)} bytes) -> logged in {path.name}")
 
@@ -303,6 +308,9 @@ def main() -> None:
     ap.add_argument("--idle", type=float, default=3.0, help="seconds of silence that end a job (default: 3)")
     ap.add_argument("--no-discovery", action="store_true", help="don't watch for printer discovery packets")
     ap.add_argument("--star-model", default="TSP143IIILAN", help="Star model to announce (default: TSP143IIILAN)")
+    ap.add_argument("--as-fresh", action="store_true", help="answer Square's printer search as a Fresh KDS unit")
+    ap.add_argument("--mimic", help="answer the printer search with this recorded reply (.bin from probe.py)")
+    ap.add_argument("--star-fw", help="text for the Star firmware reply (default TSP100IIILANVer2.2)")
     ap.add_argument("--show-mdns", action="store_true", help="print every mDNS packet (always saved to the log file)")
     ap.add_argument("--no-star-reply", action="store_true", help="only log Star discovery, don't answer it")
     a = ap.parse_args()
@@ -318,11 +326,16 @@ def main() -> None:
 
     STAR_MODEL["full"], STAR_MODEL["answer"] = a.star_model, not a.no_star_reply
     SHOW_MDNS["on"] = a.show_mdns
+    STAR_MODEL["fresh"] = a.as_fresh
+    if a.mimic:
+        STAR_MODEL["mimic"], STAR_MODEL["mimic_name"] = Path(a.mimic).read_bytes(), f"a copy of {Path(a.mimic).name}"
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     log("Moon KDS printer-capture tool. Press Ctrl+C to stop.")
     log("This computer's addresses: " + (", ".join(local_ips()) or "unknown") + "  (give Square one of these)")
     log(f"Captures go to {out.resolve()}")
     responder = Responder(a.model)
+    if a.star_fw:
+        responder.star_fw = a.star_fw.encode("ascii", "replace")
     threads = [threading.Thread(target=serve_tcp, args=(int(p), out, responder, a.idle), daemon=True)
                for p in a.ports.split(",") if p.strip()]
     if not a.no_discovery:

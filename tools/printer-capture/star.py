@@ -76,6 +76,31 @@ def discovery_reply(ip: str, mac: bytes, model: str = "TSP143IIILAN", short: str
     return bytes(r)
 
 
+def mimic_reply(template: bytes, ip: str, mac: bytes) -> bytes:
+    """Replay a discovery reply recorded from another device (e.g. Fresh KDS, via probe.py),
+    with only its MAC, IP, subnet mask and gateway swapped for ours."""
+    r = bytearray(template)
+    if len(r) >= 0x74:
+        r[0x4E:0x54] = mac
+        r[0x58:0x5C] = socket.inet_aton(ip)
+        r[0x6C:0x70] = b"\xff\xff\xff\x00"
+        r[0x70:0x74] = socket.inet_aton(ip.rsplit(".", 1)[0] + ".1")
+    return bytes(r)
+
+
+def fresh_kds_reply(ip: str, mac: bytes) -> bytes:
+    """Fresh KDS's reply as recorded on 2026-12-28: Star layout, but manufacturer "Fresh",
+    command set "Fresh", model "KDS", and most other fields zero. Bytes after 0xF0 were not
+    seen yet and are left zero; use --mimic with the recorded .bin for an exact copy."""
+    r = bytearray(302)
+    r[0:9] = MAGIC
+    r[0x5C:0x60] = b"DHCP"
+    r[0x8C:0x91] = b"Fresh"
+    r[0xAC:0xB1] = b"Fresh"
+    r[0xCC:0xCF] = b"KDS"
+    return mimic_reply(bytes(r), ip, mac)
+
+
 # ---------------------------------------------------------------- ASB status
 def encode_etb(counter: int) -> int:
     """5-bit ETB counter into ASB byte 7 (bits 1,2,3,5,6)."""
