@@ -35,9 +35,9 @@
 | WS-1 | **Shop and Square tests** (M0 spikes S1, S2, S5, S7, S8, S9) | Ming (hands-on), Claude (instructions, analysis) | 🟡 | Spike list (§9); tools for S1, S5 and S8 ready | Ming: items 1–4 and 7 above. Claude analyses captures as they arrive | WS-2 for S9 |
 | WS-2 | **Test tooling** for the spikes: a printer-capture tool (pretends to be a network printer, saves every byte Square sends, decodes text vs image), a label-printer ping logger, and the S9 endurance test app | Claude | 🟢 | ✅ Printer-capture tool and ✅ ping logger in `tools/`, with tests and step-by-step instructions (`tools/README.md`) | S9 endurance app, built with the WS-4 Android skeleton | — |
 | WS-3 | **UI/UX mockups** (static renderings, no app code): station screen, Expo with item check-off, off-screen counter, "why isn't this here?" panel, routing fix mid-service, formatting rules settings, label layout, Moonbase dashboard pages | Claude, then Ming reviews | 🟡 | Round 1 ([page](https://claude.ai/artifact/11Khifni86GGKmhwBeSawm)) and round 2 ([page](https://claude.ai/artifact/S5Ezp7Q21LAji2Z29mG6RZ)) at 1280×800 | Ming reviews (item 5 above). Round 3 after feedback: drink label, Samsung 10.4" layout, Moonbase dashboard pages | — |
-| WS-4 | **Core engine** (M1): event log, hybrid clock, order state, sync protocol, routing and formatting rules engine, all pure Kotlin with simulation tests | Claude | ⚪ | — | Project skeleton and event model. Independent of the M0 results, so it can start now | — |
+| WS-4 | **Core engine** (M1): event log, hybrid clock, order state, sync protocol, routing and formatting rules engine, all pure Kotlin with simulation tests | Claude | 🟢 | ✅ Gradle project (`core/`), ✅ event model and hybrid clock, ✅ order state (routing, bumps, Expo check-off, explicit clear, moves, timers, labels), ✅ sync protocol with version vectors. 20 tests, including a 9-device simulation of 40 shop days with dropped messages, partitions, clock skew, reboots and a replaced tablet (`core/README.md`) | SQLite event log, WebSocket transport, cloud upload with acks, printer ticket parser | — |
 | WS-5 | **Square API spike** (S4): the separate Moon KDS Square app (D-018), sandbox orders, webhook and poll timing, the read-only scopes | Ming (create app), Claude (scripts) | 🟡 | Decision D-018 | Ming: item 6 above; Claude: sandbox scripts | Ming's Square app |
-| WS-6 | **Cloud foundation** (M4 groundwork): `cloud-server` skeleton, `kds` schema migrations, Docker image, Compose service and Nginx `/kds/` snippet for Moonbase | Claude | ⚪ | Design §7.4 | Start after WS-4 has the event model | WS-4; Moonbase repo access later |
+| WS-6 | **Cloud foundation** (M4 groundwork): `cloud-server` skeleton, `kds` schema migrations, Docker image, Compose service and Nginx `/kds/` snippet for Moonbase | Claude | ⚪ | Design §7.4 | Can start now: the event model is in place | WS-4; Moonbase repo access later |
 | WS-7 | **Moonbase dashboard pages** (stats, remote routing, device health) | Claude | ⚪ | Design §7.4.4 | After the WS-3 mockups are agreed | WS-3, WS-6; Moonbase repo access |
 
 ### 0.3 Log
@@ -48,6 +48,7 @@
 | 2026-12-28 | WS-2 | Printer-capture tool and ping logger ready (`tools/`); S1 and S8 can run |
 | 2026-12-28 | WS-3 | Mockups round 2 ready: order lookup, move a misrouted item, formatting rules |
 | 2026-12-28 | WS-1 | Label printer is a Star mC-Label3. Test and master Expo tablet is a Samsung Galaxy Tab A11+ (D-025) |
+| 2026-12-28 | WS-4 | Core engine started: event model, order state and sync protocol, with 20 passing tests including the shop simulation |
 
 ---
 

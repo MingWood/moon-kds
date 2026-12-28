@@ -2,3 +2,6 @@ captures/
 pings/
 __pycache__/
 *.pyc
+.gradle/
+build/
+.kotlin/
