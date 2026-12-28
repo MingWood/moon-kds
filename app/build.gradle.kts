@@ -13,8 +13,8 @@ android {
         applicationId = "com.moonwake.kds"
         minSdk = 26          // Android 8.0: covers the URAO (Android 16), Galaxy Tab S6 Lite and Tab A11+
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
 
     buildTypes {

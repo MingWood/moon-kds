@@ -24,6 +24,8 @@ data class PrintedTicket(
     val headerOther: List<String>,
     /** Lines the parser couldn't place. Non-empty means "check ticket" (FR-ORD-12). */
     val unparsed: List<String>,
+    /** Staff member printed after the time, when the Terminal has someone signed in. */
+    val staff: String? = null,
 ) {
     val register: String? get() = footer.lastOrNull()
     val needsCheck: Boolean get() = unparsed.isNotEmpty() || items.isEmpty() || time == null
@@ -52,6 +54,7 @@ class TicketParser(private val knownModifiers: Set<String>? = null) {
         var customer: String? = null
         var date: String? = null
         var time: String? = null
+        var staff: String? = null
         val sections = ArrayList<String>()
         val headerOther = ArrayList<String>()
         val unparsed = ArrayList<String>()
@@ -74,7 +77,14 @@ class TicketParser(private val knownModifiers: Set<String>? = null) {
                 }
                 continue
             }
-            if (cur == null && time == null && TIME.matches(body)) { time = body; continue }
+            if (cur == null && time == null) {
+                val tm = TIME.matchEntire(body)
+                if (tm != null) {     // "2:04:40 PM        Ming": the staff name can follow the time
+                    time = tm.groupValues[1]
+                    staff = tm.groupValues[2].takeIf { it.isNotEmpty() }
+                    continue
+                }
+            }
             val m = ITEM.matchEntire(s)
             if (m != null && line.bold) {
                 cur = Builder(m.groupValues[1].toInt(), mutableListOf(m.groupValues[2].trim()), section).also { items += it }
@@ -111,7 +121,7 @@ class TicketParser(private val knownModifiers: Set<String>? = null) {
             prevFull = s
         }
         val footer = (end + 1 until texts.size).map { texts[it].trim() }.filter { it.isNotEmpty() }
-        return PrintedTicket(customer, date, time, sections, items.map { it.build() }, footer, headerOther, unparsed)
+        return PrintedTicket(customer, date, time, sections, items.map { it.build() }, footer, headerOther, unparsed, staff)
     }
 
     /**
@@ -141,6 +151,6 @@ class TicketParser(private val knownModifiers: Set<String>? = null) {
         private val ITEM = Regex("""^\s*(\d+)\s*[xX×]\s+(.*\S)\s*$""")
         private val SEP = Regex("""^\s*-{8,}\s*$""")
         private val DATE = Regex("""^[A-Z][a-z]+ \d{1,2}, \d{4}$""")
-        private val TIME = Regex("""^\d{1,2}:\d{2}(:\d{2})?\s*[AP]M$""")
+        private val TIME = Regex("""^(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)(?:\s+(.*\S))?$""")
     }
 }

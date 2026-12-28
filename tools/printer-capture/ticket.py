@@ -37,7 +37,7 @@ WIDTH = 20  # characters per line at double width
 ITEM = re.compile(r"^\s*(\d+)\s*[xX×]\s+(.*\S)\s*$")
 SEP = re.compile(r"^\s*-{8,}\s*$")
 DATE = re.compile(r"^[A-Z][a-z]+ \d{1,2}, \d{4}$")
-TIME = re.compile(r"^\d{1,2}:\d{2}(:\d{2})?\s*[AP]M$")
+TIME = re.compile(r"^(\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M)(?:\s+(.*\S))?$")
 
 
 @dataclass
@@ -58,6 +58,7 @@ class Ticket:
     customer: str | None = None
     date: str | None = None
     time: str | None = None
+    staff: str | None = None    # printed after the time when someone is signed in on the Terminal
     fulfilments: list[str] = field(default_factory=list)
     header_other: list[str] = field(default_factory=list)
     items: list[Item] = field(default_factory=list)
@@ -124,8 +125,9 @@ def parse_lines(lines: list[Line], known_modifiers: set[str] | None = None) -> T
             else:
                 t.header_other.append(body)
             continue
-        if TIME.match(body) and t.time is None and cur is None:
-            t.time = body; continue
+        tm = TIME.match(body)
+        if tm and t.time is None and cur is None:
+            t.time, t.staff = tm.group(1), tm.group(2); continue
         m = ITEM.match(s)
         if m and line.bold:
             cur = Item(int(m.group(1)), [m.group(2).strip()], section)

@@ -128,4 +128,39 @@ class IngestTest {
         assertEquals(listOf("CryoMilk Cortado", "Cardamom Orange Latte"), p.queue(espresso).single().linesAt(espresso).map { it.line.name })
         assertEquals(listOf("Hummus Roasted Tomato Toast", "Egg Sando"), p.queue(food).single().linesAt(food).map { it.line.name })
     }
+
+    /** Rebuilds the 2026-12-28 tablet test ticket (staff name on the time line) in Star line mode. */
+    private fun mikeTicket(): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        fun w(s: String) = out.write(s.encodeToByteArray())
+        val bold = "\u001bE"; val unbold = "\u001bF"; val hi = "\u001b4"; val unhi = "\u001b5"
+        val sep = "--------------------\n"
+        out.write(byteArrayOf(0x1B, 0x1D, 0x03, 3, 0, 0))
+        w("${bold}Mike              ${unbold}\n$sep")
+        w("December 28, 2026\n2:04:40 PM        Ming\n$sep")
+        w("$bold         TO GO$unbold\n$sep\n")
+        w("$bold 1 x Cappuccino$unbold\n")
+        for (m in listOf("Default", "Espresso", "Add Single shot", "2% Milk", "Hot")) w("$hi$bold     $m$unbold$unhi\n")
+        w("\n$bold 1 x Smoked Salmon$unbold\n$bold     Toast$unbold\n")
+        w("\n$bold 1 x Blueberry$unbold\n$bold     Cardamom Bun$unbold\n$hi$bold     No Heat$unbold$unhi\n\n$sep")
+        w("$bold       FOR HERE$unbold\n$sep\n")
+        w("$bold 1 x Milo Mocha$unbold\n")
+        for (m in listOf("75% Sweet", "Almond Milk", "Honey (20g)", "Hot")) w("$hi$bold     $m$unbold$unhi\n")
+        w("- testing notes\n\n$sep\nDefault receipt profile\nSquare Register 0273\n")
+        out.write(byteArrayOf(0x1B, 0x1D, 0x03, 4, 0, 0))
+        return out.toByteArray()
+    }
+
+    @Test
+    fun `staff name after the time is split off, so the ticket needs no check`() {
+        val t = TicketParser().parse(mikeTicket())
+        assertEquals("Mike", t.customer)
+        assertEquals("2:04:40 PM", t.time)
+        assertEquals("Ming", t.staff)
+        assertEquals(listOf("Cappuccino", "Smoked Salmon Toast", "Blueberry Cardamom Bun", "Milo Mocha"), t.items.map { it.name })
+        assertEquals(listOf("TO GO", "TO GO", "TO GO", "FOR HERE"), t.items.map { it.section })
+        assertEquals(listOf("testing notes"), t.items[3].notes)
+        assertEquals(emptyList(), t.headerOther)
+        assertFalse(t.needsCheck, "unparsed=${t.unparsed}")
+    }
 }
