@@ -73,6 +73,18 @@ to follow when we do.
 5. **Tablets:** build with `-PkdsCloudUrl=wss://<moonbase host>/kds/relay`, or put that URL in
    `cloud.txt` in the app's files. Cloud sync is off until a URL is set.
 
+### Staging (moonbase-dev-env)
+
+Staging has no Nginx or Compose: Moonbase runs under systemd behind CloudFront. `cloud/deploy/staging.py`
+sets Moon Cloud up next to it, touching only resources tagged for the dev environment:
+
+```bash
+python3 cloud/deploy/staging.py db-setup   # role + database "kds" (Moonbase's database untouched)
+python3 cloud/deploy/staging.py deploy     # image for the checked-out commit, as a capped container
+python3 cloud/deploy/staging.py expose     # CloudFront /kds/* -> the box, port open to CloudFront only
+python3 cloud/deploy/staging.py smoke      # two simulated tablets through the public URL
+```
+
 The image is built by `.github/workflows/cloud-image.yml` and pushed to
 `ghcr.io/mingwood/moon-kds-cloud` (`sha-<hash>`; `latest` on `main`). Pin `KDS_IMAGE` to a sha tag
 in `.env` to deploy a specific build; set it back to roll back. Migrations only go forward.

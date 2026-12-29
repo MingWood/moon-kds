@@ -29,3 +29,12 @@ application {
 tasks.withType<Test>().configureEach {
     systemProperty("junit.jupiter.execution.timeout.default", "120s")
 }
+
+// Checks a deployed server from outside: ./gradlew :cloud:server:smoke -Pbase=https://<host>
+tasks.register<JavaExec>("smoke") {
+    group = "verification"
+    description = "End-to-end check of a deployed Moon Cloud (health, login, upload, relay, catch-up)."
+    classpath = project.the<SourceSetContainer>()["test"].runtimeClasspath
+    mainClass.set("com.moonwake.kds.cloud.StagingSmokeKt")
+    args(providers.gradleProperty("base").getOrElse("http://127.0.0.1:8090"))
+}

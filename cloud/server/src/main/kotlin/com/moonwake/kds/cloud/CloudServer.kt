@@ -60,6 +60,8 @@ data class Settings(
     val port: Int = 8080,
     /** Internal API for Moonbase on the Compose network; never proxied by Nginx. */
     val internalPort: Int = 8081,
+    /** Where the internal API listens. 0.0.0.0 inside a container; 127.0.0.1 with host networking. */
+    val internalHost: String = "0.0.0.0",
     /** Bearer token Moonbase sends to the internal API. Null disables the internal API. */
     val internalToken: String?,
     val zone: ZoneId = ZoneId.of("America/Los_Angeles"),
@@ -82,6 +84,7 @@ data class Settings(
                 shopCa = ca,
                 port = env["KDS_PORT"]?.toInt() ?: 8080,
                 internalPort = env["KDS_INTERNAL_PORT"]?.toInt() ?: 8081,
+                internalHost = env["KDS_INTERNAL_HOST"]?.takeIf { it.isNotBlank() } ?: "0.0.0.0",
                 internalToken = env["KDS_INTERNAL_TOKEN"]?.takeIf { it.isNotBlank() }
                     ?: env["KDS_INTERNAL_TOKEN_FILE"]?.let { java.io.File(it).readText().trim() },
                 zone = env["KDS_SHOP_ZONE"]?.let { ZoneId.of(it) } ?: ZoneId.of("America/Los_Angeles"),
@@ -132,7 +135,7 @@ class CloudServer(private val settings: Settings, private val now: () -> Long = 
         node = SyncNode(replica, scope, now)
         node.start()
         readModel.start(scope)
-        internal = settings.internalToken?.let { token -> embeddedServer(Netty, port = settings.internalPort) { internalApi(token) }.start(false) }
+        internal = settings.internalToken?.let { token -> embeddedServer(Netty, port = settings.internalPort, host = settings.internalHost) { internalApi(token) }.start(false) }
         public = embeddedServer(Netty, port = settings.port) { publicApi() }.start(wait)
     }
 
