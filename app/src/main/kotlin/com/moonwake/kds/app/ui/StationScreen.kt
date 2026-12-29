@@ -2,6 +2,12 @@ package com.moonwake.kds.app.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.Layout
+import androidx.compose.runtime.key
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -21,9 +27,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -105,14 +108,11 @@ fun StationScreen(
                     T("New orders appear here as they come in.", 20.sp, Kds.Dim, FontWeight.Medium)
                 }
             } else {
-                LazyVerticalStaggeredGrid(
-                    columns = StaggeredGridCells.Adaptive(240.dp),
-                    modifier = Modifier.fillMaxSize().padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalItemSpacing = 12.dp,
-                ) {
-                    items(open, key = { it.order.view.key.value }) { t ->
-                        TicketCard(t, station, onLine = { l -> actions.tapLine(t.order.view, l) }, onBump = { actions.bumpTicket(t.order.view) })
+                TicketBoard(Modifier.fillMaxSize().horizontalScroll(rememberScrollState()).padding(12.dp)) {
+                    for (t in open) {
+                        key(t.order.view.key.value) {
+                            TicketCard(t, station, onLine = { l -> actions.tapLine(t.order.view, l) }, onBump = { actions.bumpTicket(t.order.view) })
+                        }
                     }
                 }
             }
@@ -176,7 +176,35 @@ private fun Dot(c: Color, label: String) = Row(verticalAlignment = Alignment.Cen
     T(label, 17.sp, Kds.ChipText, FontWeight.Medium)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Width of one ticket column. A long ticket grows sideways by whole columns, never needs scrolling. */
+private val COLUMN = 260.dp
+private val GAP = 12.dp
+
+/**
+ * Lays tickets out oldest first, top to bottom then left to right. A ticket that fits under the
+ * one above stacks there; otherwise it starts a new column. Multi-column tickets get their own.
+ */
+@Composable
+private fun TicketBoard(modifier: Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier) { measurables, constraints ->
+        val gap = GAP.roundToPx()
+        val col = COLUMN.roundToPx()
+        val height = if (constraints.hasBoundedHeight) constraints.maxHeight else Int.MAX_VALUE
+        val placeables = measurables.map { it.measure(Constraints(maxHeight = height)) }
+        val packed = BoardPacking.board(placeables.map { it.width to it.height }, col, gap, height)
+        val w = packed.width.coerceAtLeast(constraints.minWidth)
+        layout(w, if (constraints.hasBoundedHeight) constraints.maxHeight else placeables.maxOfOrNull { it.height } ?: 0) {
+            placeables.forEachIndexed { k, p -> p.place(packed.x[k], packed.y[k]) }
+        }
+    }
+}
+
+private fun singleFulfillment(v: com.moonwake.kds.core.state.OrderView): String? = when (v.fulfillment) {
+    Fulfillment.HERE -> "FOR HERE"
+    Fulfillment.TO_GO -> "TO GO"
+    else -> null
+}
+
 @Composable
 private fun TicketCard(t: StationTicket, station: StationId, onLine: (LineState) -> Unit, onBump: () -> Unit) {
     val expo = station == StationId.EXPO
@@ -188,20 +216,22 @@ private fun TicketCard(t: StationTicket, station: StationId, onLine: (LineState)
         else -> Kds.HeadGreen to Kds.Text
     }
     val v = t.order.view
-    Column(
-        Modifier.clip(RoundedCornerShape(10.dp)).background(Kds.Card)
-            .border(2.dp, if (complete) Kds.Ok else Color.Transparent, RoundedCornerShape(10.dp)),
-    ) {
-        Row(Modifier.fillMaxWidth().background(head).heightIn(min = 56.dp).padding(12.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            T(t.order.displayNumber?.let { "#$it" } ?: "#–", 28.sp, headText, FontWeight.Bold)
-            Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                T(v.customerName ?: "Guest", 20.sp, headText, FontWeight.Bold, maxLines = 1)
-                fulfillmentLabel(v.fulfillment)?.let { T(it, 14.sp, headText.copy(alpha = 0.85f), FontWeight.SemiBold) }
+    val mixed = v.fulfillment == Fulfillment.MIXED
+    val header: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().background(head).heightIn(min = 56.dp).padding(12.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                T(t.order.displayNumber?.let { "#$it" } ?: "#–", 28.sp, headText, FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                T(v.customerName ?: "Guest", 20.sp, headText, FontWeight.Bold, Modifier.weight(1f), maxLines = 1)
+                T(StationLogic.timerText(t.elapsedS), 22.sp, headText, FontWeight.Bold)
             }
-            T(StationLogic.timerText(t.elapsedS), 22.sp, headText, FontWeight.Bold)
+            // The whole order is one kind: say it once, under the header (mixed orders mark each item).
+            singleFulfillment(v)?.let {
+                T(it, 17.sp, Kds.Text, FontWeight.Bold, Modifier.fillMaxWidth().background(Kds.Chip).padding(12.dp, 5.dp))
+            }
         }
-        for (l in t.lines) LineRow(l, expo, v.fulfillment == Fulfillment.MIXED) { onLine(l) }
+    }
+    val footer: @Composable () -> Unit = {
         val label = when {
             expo && complete -> "Clear"
             expo -> "Clear early"
@@ -213,6 +243,34 @@ private fun TicketCard(t: StationTicket, station: StationId, onLine: (LineState)
                 .clickable { onBump() }.padding(vertical = 16.dp),
             align = TextAlign.Center,
         )
+    }
+    Box(
+        Modifier.clip(RoundedCornerShape(10.dp)).background(Kds.Card)
+            .border(2.dp, if (complete) Kds.Ok else Color.Transparent, RoundedCornerShape(10.dp)),
+    ) {
+        SubcomposeLayout { constraints ->
+            val col = COLUMN.roundToPx()
+            val divider = 1.dp.roundToPx()
+            val fixed = { w: Int -> Constraints.fixedWidth(w) }
+            val headH = subcompose("h0", header).first().measure(fixed(col)).height
+            val footH = subcompose("f0", footer).first().measure(fixed(col)).height
+            val lines = subcompose("lines") { for (l in t.lines) LineRow(l, expo, mixed) { onLine(l) } }.map { it.measure(fixed(col)) }
+            val budget = if (constraints.hasBoundedHeight) (constraints.maxHeight - headH - footH).coerceAtLeast(1) else Int.MAX_VALUE
+            // Fill a column top to bottom; start the next when the next item wouldn't fit.
+            val cols = BoardPacking.columns(lines.map { it.height }, budget)
+            val w = cols.size * col + (cols.size - 1) * divider
+            val bodyH = cols.maxOf { c -> c.sumOf { lines[it].height } }
+            val head = subcompose("h", header).first().measure(fixed(w))
+            val foot = subcompose("f", footer).first().measure(fixed(w))
+            layout(w, head.height + bodyH + foot.height) {
+                head.place(0, 0)
+                cols.forEachIndexed { ci, c ->
+                    var yy = head.height
+                    for (k in c) { lines[k].place(ci * (col + divider), yy); yy += lines[k].height }
+                }
+                foot.place(0, head.height + bodyH)
+            }
+        }
     }
 }
 
@@ -228,10 +286,9 @@ private fun LineRow(l: LineState, expo: Boolean, mixed: Boolean, onTap: () -> Un
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            T("${l.line.qty}", 22.sp, if (done) Kds.Done else Kds.Qty, FontWeight.Bold, Modifier.widthIn(min = 26.dp))
+            T("${l.line.qty}", 22.sp, if (done) Kds.Done else Kds.Qty, FontWeight.Bold, Modifier.widthIn(min = 26.dp), decoration = deco)
             Column(Modifier.weight(1f)) {
                 T(l.line.name, 22.sp, color, FontWeight.SemiBold, decoration = deco)
-                if (mixed) fulfillmentLabel(l.line.fulfillment)?.let { T(it, 14.sp, Kds.Mute, FontWeight.SemiBold) }
                 if (l.line.modifiers.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         l.line.modifiers.forEach { m -> Pill(m, done) }
@@ -239,12 +296,10 @@ private fun LineRow(l: LineState, expo: Boolean, mixed: Boolean, onTap: () -> Un
                 }
                 l.line.note?.let { T(it, 17.sp, if (done) Kds.Done else Kds.Note, FontWeight.Medium, decoration = deco) }
             }
-            if (expo) {
-                Column(horizontalAlignment = Alignment.End) {
-                    T(DefaultConfig.nameOf(l.station), 13.sp, Kds.ChipText, FontWeight.Bold,
-                        Modifier.clip(RoundedCornerShape(5.dp)).background(Kds.Chip).padding(7.dp, 4.dp))
-                    T(if (l.bumped) "READY" else "WAITING", 14.sp, if (l.bumped) Kds.Ready else Kds.Mute, FontWeight.Bold)
-                }
+            // Mixed orders: each item says whether it's for here or to go.
+            if (mixed) fulfillmentLabel(l.line.fulfillment)?.let {
+                T(if (it == "FOR HERE") "HERE" else it, 15.sp, if (done) Kds.Done else Kds.ChipText, FontWeight.Bold,
+                    Modifier.clip(RoundedCornerShape(5.dp)).background(Kds.Chip).padding(7.dp, 4.dp), decoration = deco, maxLines = 1)
             }
         }
     }
@@ -253,7 +308,8 @@ private fun LineRow(l: LineState, expo: Boolean, mixed: Boolean, onTap: () -> Un
 @Composable
 private fun Pill(text: String, done: Boolean) = T(
     text.uppercase(), 14.sp, Color.White.copy(alpha = if (done) 0.45f else 1f), FontWeight.Bold,
-    Modifier.clip(RoundedCornerShape(6.dp)).background(Color(TicketMapper.pillColor(text)).copy(alpha = if (done) 0.45f else 1f))
+    decoration = if (done) TextDecoration.LineThrough else null,
+    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(TicketMapper.pillColor(text)).copy(alpha = if (done) 0.45f else 1f))
         .padding(8.dp, 4.dp),
 )
 

@@ -12,6 +12,17 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.moonwake.kds.app.ui.Kds
 
 class MainActivity : ComponentActivity() {
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -28,11 +39,33 @@ class MainActivity : ComponentActivity() {
         } else {
             PrinterService.start(this)
         }
+        goFullScreen()
         setContent {
-            KdsScreen(
-                batteryOptimised = { isBatteryOptimised() },
-                onFixBattery = { askBatteryExemption() },
-            )
+            // Keep clear of a camera cutout; the status and navigation bars are hidden (below).
+            Box(Modifier.fillMaxSize().background(Kds.Bg).windowInsetsPadding(WindowInsets.displayCutout)) {
+                KdsScreen(
+                    batteryOptimised = { isBatteryOptimised() },
+                    onFixBattery = { askBatteryExemption() },
+                )
+            }
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) goFullScreen() // bars shown by a swipe hide again
+    }
+
+    /**
+     * Kiosk-style full screen: hides the status bar (clock, icons) and the navigation bar /
+     * Samsung taskbar, so nothing covers the tickets or the recall strip. A swipe in from the
+     * top or bottom edge shows them for a moment.
+     */
+    private fun goFullScreen() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
     }
 
