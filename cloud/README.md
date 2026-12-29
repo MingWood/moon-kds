@@ -46,8 +46,8 @@ in the image, the Compose file or GitHub.
 
 ## Deploying on a Moonbase box
 
-Nothing here has been run against the real staging or production boxes yet. These are the steps
-to follow when we do.
+Staging is running (see *Staging* below, which has its own script). These steps have not been run
+against the production box yet.
 
 1. **Database user** (once, by hand, as the database admin). The schema is created by the server's
    first start:
@@ -81,7 +81,7 @@ sets Moon Cloud up next to it, touching only resources tagged for the dev enviro
 ```bash
 python3 cloud/deploy/staging.py db-setup   # role + database "kds" (Moonbase's database untouched)
 python3 cloud/deploy/staging.py deploy     # image for the checked-out commit, as a capped container
-python3 cloud/deploy/staging.py expose     # CloudFront /kds/* -> the box, port open to CloudFront only
+python3 cloud/deploy/staging.py expose     # CloudFront /kds/* -> the box, port open to CloudFront only (own security group)
 python3 cloud/deploy/staging.py smoke      # two simulated tablets through the public URL
 ```
 

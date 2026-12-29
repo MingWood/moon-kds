@@ -35,6 +35,7 @@ FORBIDDEN = {"i-0a0232230a0d37411", "i-0228cde5e0ed0a9ab", "sg-0410e11e23e6dc196
 IMAGE = "ghcr.io/mingwood/moon-kds-cloud"
 PUBLIC_PORT = 8090
 INTERNAL_PORT = 8091
+SECURITY_GROUP = "moon-kds-staging"
 CLOUDFRONT_PREFIX_LIST = "com.amazonaws.global.cloudfront.origin-facing"
 DEV_SHOP_SEED = "moonwake-dev-shop-1"  # debug tablets' test CA (TabletIdentity.DEV_SHOP_SEED); staging only
 ROOT = Path(__file__).resolve().parents[2]
@@ -157,19 +158,44 @@ docker image prune -f >/dev/null
 """
 
 
-def expose() -> None:
-    """CloudFront /kds/* -> box:8090 (WebSockets pass through), and port 8090 open to CloudFront only."""
-    inst = instance()
-    sg_id = inst["SecurityGroups"][0]["GroupId"]
-    sg = ec2.describe_security_groups(GroupIds=[sg_id])["SecurityGroups"][0]
-    require_ours(sg.get("Tags"), sg_id)
-    pl = ec2.describe_managed_prefix_lists(Filters=[{"Name": "prefix-list-name", "Values": [CLOUDFRONT_PREFIX_LIST]}])["PrefixLists"][0]["PrefixListId"]
+def open_port(inst: dict) -> None:
+    """Port 8090 from CloudFront only, in Moon KDS's own security group. CloudFront's prefix list
+    counts as many rules, so a second one doesn't fit in Moonbase's group (60-rule quota)."""
+    found = ec2.describe_security_groups(Filters=[
+        {"Name": "group-name", "Values": [SECURITY_GROUP]}, {"Name": "vpc-id", "Values": [inst["VpcId"]]},
+    ])["SecurityGroups"]
+    if found:
+        sg = found[0]
+        sg_id = sg["GroupId"]
+        require_ours(sg.get("Tags"), sg_id)
+    else:
+        sg_id = ec2.create_security_group(
+            GroupName=SECURITY_GROUP, VpcId=inst["VpcId"], Description="Moon KDS staging: 8090 from CloudFront only",
+            TagSpecifications=[{"ResourceType": "security-group", "Tags": [
+                {"Key": "Name", "Value": SECURITY_GROUP},
+                {"Key": "Project", "Value": PROJECT},
+                {"Key": "ManagedBy", "Value": "claude"},
+            ]}],
+        )["GroupId"]
+        sg = {"IpPermissions": []}
+        log(f"created security group {sg_id}")
     if not any(p.get("FromPort") == PUBLIC_PORT for p in sg["IpPermissions"]):
+        pl = ec2.describe_managed_prefix_lists(Filters=[{"Name": "prefix-list-name", "Values": [CLOUDFRONT_PREFIX_LIST]}])["PrefixLists"][0]["PrefixListId"]
         ec2.authorize_security_group_ingress(GroupId=sg_id, IpPermissions=[{
             "IpProtocol": "tcp", "FromPort": PUBLIC_PORT, "ToPort": PUBLIC_PORT,
             "PrefixListIds": [{"PrefixListId": pl, "Description": "CloudFront to Moon KDS"}],
         }])
         log(f"opened {PUBLIC_PORT} to CloudFront on {sg_id}")
+    current = [g["GroupId"] for g in inst["SecurityGroups"]]
+    if sg_id not in current:
+        ec2.modify_instance_attribute(InstanceId=inst["InstanceId"], Groups=[*current, sg_id])
+        log(f"attached {sg_id} to {inst['InstanceId']} (kept {', '.join(current)})")
+
+
+def expose() -> None:
+    """CloudFront /kds/* -> box:8090 (WebSockets pass through), and port 8090 open to CloudFront only."""
+    inst = instance()
+    open_port(inst)
 
     d = distribution()
     got = cloudfront.get_distribution_config(Id=d["Id"])
