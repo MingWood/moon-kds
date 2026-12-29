@@ -3,6 +3,7 @@ package com.moonwake.kds.app.ui
 import com.moonwake.kds.app.data.KdsOrder
 import com.moonwake.kds.app.data.KdsRepository
 import com.moonwake.kds.core.model.Config
+import com.moonwake.kds.core.model.LineId
 import com.moonwake.kds.core.model.Payload
 import com.moonwake.kds.core.model.StationId
 import com.moonwake.kds.core.model.TimerThresholds
@@ -35,12 +36,10 @@ object StationLogic {
 
     /**
      * Recently finished tickets at [station], newest first, for the Recall strip (the undo for a bump).
-     * Ordered by arrival: the fold keeps no bump times yet.
+     * Ordered by when they were finished here.
      */
     fun recall(orders: List<KdsOrder>, station: StationId, limit: Int = 10): List<KdsOrder> =
-        orders.filter { !it.view.isOpenAt(station) && it.view.linesAt(station).isNotEmpty() }
-            .sortedByDescending { it.receivedAtMs }
-            .take(limit)
+        RecallLogic.finished(orders, station).take(limit)
 
     fun color(elapsedS: Long, t: TimerThresholds): TimerColor = when {
         elapsedS >= t.redAfterS -> TimerColor.RED
@@ -69,5 +68,17 @@ class StationActions(private val repo: KdsRepository, val station: StationId) {
     fun bumpTicket(order: OrderView) =
         repo.submit(if (expo) Payload.TicketCleared(order.key) else Payload.TicketBumped(order.key, station))
 
-    fun recall(order: OrderView) = repo.submit(Payload.TicketRecalled(order.key, station))
+    /**
+     * Recall the whole ticket ([lines] null), or only some items. At a station the chosen items
+     * become unbumped. On Expo the ticket comes back and the chosen items are unchecked.
+     */
+    fun recall(order: OrderView, lines: Set<LineId>? = null) {
+        if (lines == null) { repo.submit(Payload.TicketRecalled(order.key, station)); return }
+        if (expo) {
+            repo.submit(Payload.TicketRecalled(order.key, station))
+            lines.forEach { repo.submit(Payload.ItemUnchecked(order.key, it)) }
+        } else {
+            lines.forEach { repo.submit(Payload.ItemUnbumped(order.key, it, station)) }
+        }
+    }
 }

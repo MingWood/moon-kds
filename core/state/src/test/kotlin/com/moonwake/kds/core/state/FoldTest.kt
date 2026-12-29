@@ -122,6 +122,17 @@ class FoldTest {
     }
 
     @Test
+    fun `the fold records when each station last finished the ticket, for Recall`() {
+        val b = Builder()
+        b.at("expo", received(Source.PRINTER))
+        val bump = b.at("espresso", Payload.TicketBumped(K, ESPRESSO))
+        val item = b.at("food", Payload.ItemBumped(K, L2, FOOD))
+        val clear = b.at("expo", Payload.TicketCleared(K))
+        val o = projection(b.events).order(K)!!
+        assertEquals(mapOf(ESPRESSO to bump.hlc.wallMs, FOOD to item.hlc.wallMs, EXPO to clear.hlc.wallMs), o.doneAtMs)
+    }
+
+    @Test
     fun `recall brings a cleared ticket back to Expo`() {
         val b = Builder()
         b.at("expo", received(Source.PRINTER))

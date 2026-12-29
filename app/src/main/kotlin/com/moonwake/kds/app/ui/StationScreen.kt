@@ -1,5 +1,18 @@
 package com.moonwake.kds.app.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.ui.unit.Constraints
@@ -98,6 +111,7 @@ fun StationScreen(
     val actions = remember(repo, station) { StationActions(repo, station) }
     val open = StationLogic.open(orders, station, config, now)
     val recall = StationLogic.recall(orders, station)
+    var recallOpen by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().background(Kds.Bg)) {
         StatusBar(station, open.size, health, batteryOptimised, onFixBattery, onPickStation, onDiagnostics)
@@ -117,7 +131,13 @@ fun StationScreen(
                 }
             }
         }
-        RecallStrip(recall) { actions.recall(it.view) }
+        RecallStrip(recall, station, now, onRecall = { actions.recall(it.view) }, onOpen = { recallOpen = true })
+    }
+    if (recallOpen) {
+        RecallSheet(RecallLogic.finished(orders, station), station, now, onDismiss = { recallOpen = false }) { order, lines ->
+            actions.recall(order.view, lines)
+            recallOpen = false
+        }
     }
 }
 
@@ -141,7 +161,7 @@ private fun StatusBar(
         T("$count open", 20.sp, Kds.Mute, FontWeight.Medium)
         Spacer(Modifier.weight(1f))
         if (batteryOptimised) {
-            T("Battery saver on: tap to fix", 16.sp, Color(0xFF1B1400), FontWeight.Bold,
+            T("Battery saver on: tap to fix", 16.sp, Kds.OnAmber, FontWeight.Bold,
                 Modifier.clip(RoundedCornerShape(8.dp)).background(Kds.HeadAmber).clickable { onFixBattery() }.padding(12.dp, 8.dp))
         }
         PeersIndicator(h)
@@ -212,33 +232,34 @@ private fun TicketCard(t: StationTicket, station: StationId, onLine: (LineState)
     val (head, headText) = when {
         complete -> Kds.Complete to Color.White
         t.color == TimerColor.RED -> Kds.HeadRed to Color.White
-        t.color == TimerColor.YELLOW -> Kds.HeadAmber to Color(0xFF1B1400)
+        t.color == TimerColor.YELLOW -> Kds.HeadAmber to Kds.OnAmber
         else -> Kds.HeadGreen to Kds.Text
     }
     val v = t.order.view
     val mixed = v.fulfillment == Fulfillment.MIXED
     val header: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().background(head).heightIn(min = 56.dp).padding(12.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Tapping the header does the same as the button: bump here, clear on Expo.
+            Row(Modifier.fillMaxWidth().background(head).clickable { onBump() }.heightIn(min = 56.dp).padding(12.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 T(t.order.displayNumber?.let { "#$it" } ?: "#–", 28.sp, headText, FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
-                T(v.customerName ?: "Guest", 20.sp, headText, FontWeight.Bold, Modifier.weight(1f), maxLines = 1)
+                // Long names wrap onto more lines rather than being cut off.
+                T(v.customerName ?: "Guest", 20.sp, headText, FontWeight.SemiBold, Modifier.weight(1f))
                 T(StationLogic.timerText(t.elapsedS), 22.sp, headText, FontWeight.Bold)
             }
             // The whole order is one kind: say it once, under the header (mixed orders mark each item).
             singleFulfillment(v)?.let {
-                T(it, 17.sp, Kds.Text, FontWeight.Bold, Modifier.fillMaxWidth().background(Kds.Chip).padding(12.dp, 5.dp))
+                T(it, 17.sp, Kds.ChipText, FontWeight.Bold, Modifier.fillMaxWidth().background(Kds.Chip).padding(12.dp, 5.dp))
             }
         }
     }
     val footer: @Composable () -> Unit = {
         val label = when {
-            expo && complete -> "Clear"
-            expo -> "Clear early"
+            expo -> "Clear"
             else -> "Bump"
         }
         T(
-            label, 20.sp, if (complete || !expo) Color(0xFF06210F) else Kds.Text, FontWeight.Bold,
+            label, 20.sp, if (complete || !expo) Kds.OnOk else Kds.Text, FontWeight.Bold,
             Modifier.fillMaxWidth().heightIn(min = 56.dp).background(if (complete || !expo) Kds.Ok else Kds.Chip)
                 .clickable { onBump() }.padding(vertical = 16.dp),
             align = TextAlign.Center,
@@ -280,7 +301,7 @@ private fun LineRow(l: LineState, expo: Boolean, mixed: Boolean, onTap: () -> Un
     val done = if (expo) l.checked else l.bumped
     val color = if (done) Kds.Done else Kds.Text
     val deco = if (done) TextDecoration.LineThrough else null
-    Column(Modifier.fillMaxWidth().background(Kds.Divider).padding(top = 1.dp).background(Kds.Card)) {
+    Column(Modifier.fillMaxWidth().background(Kds.Divider).padding(top = 2.dp).background(Kds.Card)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable { onTap() }.padding(12.dp, 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -289,12 +310,13 @@ private fun LineRow(l: LineState, expo: Boolean, mixed: Boolean, onTap: () -> Un
             T("${l.line.qty}", 22.sp, if (done) Kds.Done else Kds.Qty, FontWeight.Bold, Modifier.widthIn(min = 26.dp), decoration = deco)
             Column(Modifier.weight(1f)) {
                 T(l.line.name, 22.sp, color, FontWeight.SemiBold, decoration = deco)
+                if (l.line.modifiers.isNotEmpty()) Spacer(Modifier.heightIn(min = 4.dp))
                 if (l.line.modifiers.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         l.line.modifiers.forEach { m -> Pill(m, done) }
                     }
                 }
-                l.line.note?.let { T(it, 17.sp, if (done) Kds.Done else Kds.Note, FontWeight.Medium, decoration = deco) }
+                l.line.note?.let { T("“$it”", 17.sp, if (done) Kds.Done else Kds.Note, FontWeight.Normal, Modifier.padding(top = 4.dp), decoration = deco) }
             }
             // Mixed orders: each item says whether it's for here or to go.
             if (mixed) fulfillmentLabel(l.line.fulfillment)?.let {
@@ -305,31 +327,40 @@ private fun LineRow(l: LineState, expo: Boolean, mixed: Boolean, onTap: () -> Un
     }
 }
 
+/** Modifier: regular weight on a light tint of its colour, so the item name stands out above it. */
 @Composable
-private fun Pill(text: String, done: Boolean) = T(
-    text.uppercase(), 14.sp, Color.White.copy(alpha = if (done) 0.45f else 1f), FontWeight.Bold,
-    decoration = if (done) TextDecoration.LineThrough else null,
-    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(TicketMapper.pillColor(text)).copy(alpha = if (done) 0.45f else 1f))
-        .padding(8.dp, 4.dp),
-)
+private fun Pill(text: String, done: Boolean) {
+    val c = Color(TicketMapper.pillColor(text))
+    T(
+        text, 16.sp, if (done) Kds.Done else Kds.pillText(c), FontWeight.Normal,
+        Modifier.clip(RoundedCornerShape(6.dp)).background(if (done) Color.Transparent else Kds.pillBg(c))
+            .border(1.dp, if (done) Kds.Done.copy(alpha = 0.4f) else Kds.pillBorder(c), RoundedCornerShape(6.dp))
+            .padding(8.dp, 3.dp),
+        decoration = if (done) TextDecoration.LineThrough else null,
+    )
+}
 
 @Composable
-private fun RecallStrip(recall: List<KdsOrder>, onRecall: (KdsOrder) -> Unit) {
+private fun RecallStrip(recall: List<KdsOrder>, station: StationId, now: Long, onRecall: (KdsOrder) -> Unit, onOpen: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Kds.Bar).heightIn(min = 64.dp).padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth().background(Kds.Bar).heightIn(min = 72.dp).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        T("Recall", 18.sp, Kds.Mute, FontWeight.Bold)
+        T(
+            "Recall ▴", 19.sp, Kds.Text, FontWeight.Bold,
+            Modifier.clip(RoundedCornerShape(8.dp)).background(Kds.Chip).clickable { onOpen() }.heightIn(min = 56.dp).padding(18.dp, 15.dp),
+        )
         Spacer(Modifier.width(12.dp))
-        if (recall.isEmpty()) T("Bumped tickets show here", 16.sp, Kds.Done, FontWeight.Medium)
+        if (recall.isEmpty()) T("Finished tickets show here", 16.sp, Kds.Done, FontWeight.Normal)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(recall, key = { it.view.key.value }) { o ->
-                T(
-                    (o.displayNumber?.let { "#$it " } ?: "") + (o.view.customerName ?: "Guest"), 18.sp, Kds.Text, FontWeight.SemiBold,
+                Column(
                     Modifier.clip(RoundedCornerShape(8.dp)).background(Kds.Chip).clickable { onRecall(o) }
-                        .heightIn(min = 48.dp).padding(14.dp, 12.dp),
-                    maxLines = 1,
-                )
+                        .heightIn(min = 56.dp).padding(14.dp, 6.dp),
+                ) {
+                    T((o.displayNumber?.let { "#$it " } ?: "") + (o.view.customerName ?: "Guest"), 18.sp, Kds.Text, FontWeight.SemiBold, maxLines = 1)
+                    T(RecallLogic.ago(now, o.view.doneAtMs[station]), 14.sp, Kds.Mute, FontWeight.Normal, maxLines = 1)
+                }
             }
         }
     }
@@ -340,23 +371,57 @@ private fun RecallStrip(recall: List<KdsOrder>, onRecall: (KdsOrder) -> Unit) {
 @Composable
 fun StationPicker(current: StationId?, onPick: (StationId) -> Unit, onDismiss: (() -> Unit)?) {
     Box(
-        Modifier.fillMaxSize().background(Color(0xE6000000)).combinedClickable(onClick = { onDismiss?.invoke() }),
+        Modifier.fillMaxSize().background(Kds.Scrim).combinedClickable(onClick = { onDismiss?.invoke() }),
         contentAlignment = Alignment.Center,
     ) {
-        Column(Modifier.widthIn(max = 720.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1F2429)).padding(28.dp)) {
+        Column(Modifier.widthIn(max = 900.dp).clip(RoundedCornerShape(16.dp)).background(Kds.Sheet).padding(28.dp)) {
             T("Which station is this tablet?", 28.sp, weight = FontWeight.Bold)
-            T("Expo sees every item. Other stations see only what's routed to them.", 18.sp, Kds.Dim, FontWeight.Medium)
-            Spacer(Modifier.heightIn(min = 20.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                for (s in DefaultConfig.stations) {
-                    val sel = s.id == current
-                    T(
-                        s.name, 24.sp, if (sel) Color(0xFF06210F) else Kds.Text, FontWeight.Bold,
-                        Modifier.clip(RoundedCornerShape(12.dp)).background(if (sel) Kds.Ok else Kds.Chip)
-                            .clickable { onPick(s.id) }.heightIn(min = 72.dp).widthIn(min = 180.dp).padding(24.dp, 20.dp),
-                    )
+            T("Expo sees every item. Other stations see only what's routed to them.", 18.sp, Kds.Dim, FontWeight.Normal)
+            Spacer(Modifier.heightIn(min = 24.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                for (st in DefaultConfig.stations) {
+                    val sel = st.id == current
+                    val shape = RoundedCornerShape(12.dp)
+                    Box(
+                        Modifier.then(if (sel) Modifier.metalFrame(shape) else Modifier.padding(5.dp))
+                            .clip(shape).background(if (sel) Kds.Ok else Kds.Chip)
+                            .clickable { onPick(st.id) }.heightIn(min = 80.dp).widthIn(min = 190.dp).padding(24.dp, 20.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { T(st.name, 25.sp, if (sel) Kds.OnOk else Kds.Text, FontWeight.Bold) }
                 }
             }
         }
     }
+}
+
+/**
+ * A polished-metal frame, like the cursor on a fighting-game character select: a chrome
+ * gradient with a highlight that sweeps around the border, and a soft glow.
+ */
+@Composable
+private fun Modifier.metalFrame(shape: RoundedCornerShape): Modifier {
+    val sweep by rememberInfiniteTransition(label = "metal").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart), label = "sweep",
+    )
+    return this
+        .drawBehind {
+            // Glow: a few widening translucent strokes outside the frame.
+            for (k in 1..3) {
+                drawRoundRect(
+                    Color(0xFFFFF4C2).copy(alpha = 0.10f / k), topLeft = Offset(-k * 3f, -k * 3f),
+                    size = Size(size.width + k * 6f, size.height + k * 6f), cornerRadius = CornerRadius(16.dp.toPx() + k * 3f),
+                    style = Stroke(width = 3.dp.toPx()),
+                )
+            }
+            val w = size.width; val h = size.height
+            val x = -w + sweep * 3 * w // highlight travels across, then loops
+            val chrome = Brush.linearGradient(
+                0f to Color(0xFF6E737B), 0.18f to Color(0xFFDADDE2), 0.30f to Color(0xFF8C9097),
+                0.42f to Color(0xFFFFFFFF), 0.50f to Color(0xFFFFE9A3), 0.58f to Color(0xFFFFFFFF),
+                0.70f to Color(0xFF8C9097), 0.84f to Color(0xFFCFD3D8), 1f to Color(0xFF5F646B),
+                start = Offset(x, 0f), end = Offset(x + w, h), tileMode = TileMode.Mirror,
+            )
+            drawRoundRect(chrome, cornerRadius = CornerRadius(14.dp.toPx()), style = Stroke(width = 5.dp.toPx()))
+        }
+        .padding(5.dp)
 }

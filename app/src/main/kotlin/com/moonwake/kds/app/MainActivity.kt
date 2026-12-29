@@ -13,6 +13,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -42,6 +43,7 @@ class MainActivity : ComponentActivity() {
         goFullScreen()
         setContent {
             // Keep clear of a camera cutout; the status and navigation bars are hidden (below).
+            Kds.dark = isSystemInDarkTheme() // light or dark follows the tablet's display setting
             Box(Modifier.fillMaxSize().background(Kds.Bg).windowInsetsPadding(WindowInsets.displayCutout)) {
                 KdsScreen(
                     batteryOptimised = { isBatteryOptimised() },

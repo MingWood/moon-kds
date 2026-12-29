@@ -34,6 +34,8 @@ data class OrderView(
     val lines: List<LineState>,
     /** Cleared from Expo by an explicit action (FR-UI-16). */
     val cleared: Boolean,
+    /** Wall-clock time of the last bump at each station (TicketCleared counts for Expo), for Recall. */
+    val doneAtMs: Map<StationId, Long> = emptyMap(),
 ) {
     fun linesAt(station: StationId): List<LineState> =
         if (station == StationId.EXPO) lines else lines.filter { it.station == station }
@@ -72,6 +74,7 @@ fun foldOrder(key: OrderKey, events: List<Event>, configAt: (Hlc) -> Config): Or
     val bumped = HashMap<LineId, Boolean>()
     val checked = HashMap<LineId, Boolean>()
     var cleared = false
+    val doneAt = HashMap<StationId, Long>()
 
     fun stationOf(line: Line): StationId = moved[line.id] ?: route(routingConfig, line)
     fun knows(id: LineId) = lines.any { it.id == id }
@@ -92,15 +95,18 @@ fun foldOrder(key: OrderKey, events: List<Event>, configAt: (Hlc) -> Config): Or
                     name = p.customerName
                 }
             }
-            is Payload.ItemBumped -> if (knows(p.line)) bumped[p.line] = true
+            is Payload.ItemBumped -> if (knows(p.line)) { bumped[p.line] = true; doneAt[p.station] = e.hlc.wallMs }
             is Payload.ItemUnbumped -> if (knows(p.line)) bumped[p.line] = false
-            is Payload.TicketBumped -> lines.filter { stationOf(it) == p.station }.forEach { bumped[it.id] = true }
+            is Payload.TicketBumped -> {
+                lines.filter { stationOf(it) == p.station }.forEach { bumped[it.id] = true }
+                doneAt[p.station] = e.hlc.wallMs
+            }
             is Payload.TicketRecalled ->
                 if (p.station == StationId.EXPO) cleared = false
                 else lines.filter { stationOf(it) == p.station }.forEach { bumped[it.id] = false }
             is Payload.ItemChecked -> if (knows(p.line)) checked[p.line] = true
             is Payload.ItemUnchecked -> if (knows(p.line)) checked[p.line] = false
-            is Payload.TicketCleared -> cleared = true
+            is Payload.TicketCleared -> { cleared = true; doneAt[StationId.EXPO] = e.hlc.wallMs }
             is Payload.ItemMoved -> if (knows(p.line)) {
                 moved[p.line] = p.to
                 bumped[p.line] = false // a moved item starts fresh at its new station
@@ -118,6 +124,7 @@ fun foldOrder(key: OrderKey, events: List<Event>, configAt: (Hlc) -> Config): Or
         sources = sources,
         lines = lines.map { LineState(it, stationOf(it), bumped[it.id] ?: false, checked[it.id] ?: false) },
         cleared = cleared,
+        doneAtMs = doneAt,
     )
 }
 

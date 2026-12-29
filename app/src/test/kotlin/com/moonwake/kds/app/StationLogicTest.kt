@@ -2,6 +2,7 @@ package com.moonwake.kds.app
 
 import com.moonwake.kds.app.data.InMemoryKdsRepository
 import com.moonwake.kds.app.ui.DefaultConfig
+import com.moonwake.kds.app.ui.RecallLogic
 import com.moonwake.kds.app.ui.StationActions
 import com.moonwake.kds.app.ui.StationLogic
 import com.moonwake.kds.core.ingest.IngestResult
@@ -126,5 +127,49 @@ class StationLogicTest {
         assertEquals(10, r.size)
         assertEquals("C12", r.first().view.customerName)
         assertEquals("C3", r.last().view.customerName)
+    }
+
+    @Test
+    fun recallListsMostRecentlyFinishedFirstWithTimeSince() {
+        repo.submit(order(1, "Latte")); repo.submit(order(2, "Mocha"))
+        val a = StationActions(repo, espresso)
+        val (first, second) = open(espresso)
+        a.bumpTicket(second.order.view); clock += 60_000
+        a.bumpTicket(first.order.view); clock += 60_000
+        val r = RecallLogic.finished(repo.orders.value, espresso)
+        assertEquals(listOf("C1", "C2"), r.map { it.view.customerName }, "C1 was finished last")
+        assertEquals("1 min ago", RecallLogic.ago(clock, r[0].view.doneAtMs[espresso]))
+        assertEquals("2 min ago", RecallLogic.ago(clock, r[1].view.doneAtMs[espresso]))
+        assertEquals("just now", RecallLogic.ago(clock, clock - 5_000))
+    }
+
+    @Test
+    fun recallSearchMatchesNameNumberAndItems() {
+        repo.submit(ticket1())
+        val o = repo.orders.value.single()
+        assertTrue(RecallLogic.matches(o, expo, "ming"))
+        assertTrue(RecallLogic.matches(o, expo, "cortado"))
+        assertTrue(RecallLogic.matches(o, expo, "almond latte"), "every word, anywhere on the ticket")
+        assertTrue(RecallLogic.matches(o, expo, "#1"))
+        assertFalse(RecallLogic.matches(o, expo, "matcha"))
+        assertFalse(RecallLogic.matches(o, espresso, "egg"), "only items at this station count")
+    }
+
+    @Test
+    fun recallOnlySomeItems() {
+        repo.submit(ticket1())
+        val a = StationActions(repo, espresso)
+        val t = open(espresso).single()
+        a.bumpTicket(t.order.view)
+        a.recall(t.order.view, setOf(t.lines[1].line.id))
+        assertEquals(listOf(true, false), open(espresso).single().lines.map { it.bumped }, "only the chosen item comes back")
+
+        val x = StationActions(repo, expo)
+        val e = open(expo).single()
+        e.lines.forEach { x.tapLine(e.order.view, it) }
+        x.bumpTicket(e.order.view)
+        assertTrue(open(expo).isEmpty())
+        x.recall(e.order.view, setOf(e.lines[0].line.id))
+        assertEquals(listOf(false, true, true, true), open(expo).single().lines.map { it.checked }, "Expo gets the ticket back with that item unchecked")
     }
 }

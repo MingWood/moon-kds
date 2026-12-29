@@ -29,6 +29,7 @@
 | 7 | **S1, capture what Square sends:** run the printer-capture tool on a laptop and point a test printer station at it, for each printer model including "Fresh KDS" (steps in `tools/README.md`, about 30–45 min outside service) | WS-1 | Tool ready. Biggest unknown in the project |
 | 8 | ✅ **Install the test app on the Galaxy Tab A11+** (steps in `app/README.md`), add it in Square as the Fresh KDS unit, send a kitchen ticket, and check it shows up parsed | WS-4 | Tell me what the screen shows, or what went wrong |
 | 9 | **Try app 0.2.0** on the Tab A11+, and a second tablet if you have one: pick a station, ring up orders, bump and recall. With two tablets, check orders appear on both with the same number (`app/README.md` §5) | WS-4 | Screenshots, and anything on the wrong station |
+| 10 | **Pick the KDS font** from the 5 samples sent in chat (Barlow, Inter, Atkinson Hyperlegible Next, IBM Plex Sans, Source Sans 3) | WS-3 | The number you like best |
 | 6 | **Square developer app (D-018):** create a "Moon KDS" application in the Square Developer Dashboard (sandbox first) | WS-5 | I'll send step-by-step instructions; no secrets in chat |
 
 ### 0.2 Streams
@@ -61,6 +62,7 @@
 | 2026-12-28 | WS-4 | Storage and sync merged: SQLite event log that survives power loss and only prunes what the cloud has, sync node with per-peer lag for diagnostics, WebSocket link with mutual TLS on port 7443. 61 core tests pass; not yet run on a tablet |
 | 2026-12-28 | WS-4 | **First end-to-end test passed:** the Square Terminal found the Galaxy Tab A11+ as a Fresh KDS unit and sent a mixed TO GO / FOR HERE ticket, parsed correctly on the tablet. Fix: the staff name printed after the time is now split off (app 0.1.1, confirmed on the tablet) |
 | 2026-12-28 | WS-4/WS-3 | App 0.2.0: Moonwake icon; orders stored durably and synced between tablets (mDNS, test-only shop CA); Moon KDS order numbers #1–#999 (FR-ORD-13); station screen with picker, timers, bump/recall, Expo check and clear. Routing uses placeholder config. Not yet run on a tablet |
+| 2026-12-29 | WS-3 | App 0.3.0 from Ming's tablet feedback: full screen, black icon, light mode follows the tablet, long tickets grow sideways, lighter type and modifier pills, stronger dividers, header tap clears, searchable Recall with partial recall, metal frame on the station picker |
 
 ---
 
