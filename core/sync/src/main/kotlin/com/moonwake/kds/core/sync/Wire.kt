@@ -60,7 +60,11 @@ object Wire {
         val from = DeviceId(o.str("from"))
         when (val t = o.str("t")) {
             "hello" -> Frame.Hello(from, vv(o.getValue("vv")))
-            "events" -> Frame.Events(from, o.getValue("events").jsonArray.map { event(it.jsonObject) })
+            "events" -> Frame.Events(
+                from,
+                o.getValue("events").jsonArray.map { event(it.jsonObject) },
+                o["floor"]?.let { vv(it) } ?: VersionVector(),
+            )
             "ack" -> Frame.Ack(from, vv(o.getValue("vv")))
             else -> throw WireException("unknown frame type '$t'")
         }
@@ -71,6 +75,7 @@ object Wire {
         is Frame.Events -> buildJsonObject {
             put("t", "events"); put("v", VERSION); put("from", f.from.value)
             put("events", JsonArray(f.events.map { eventJson(it) }))
+            if (f.floor.entries.isNotEmpty()) put("floor", vvJson(f.floor))
         }
         is Frame.Ack -> buildJsonObject { put("t", "ack"); put("v", VERSION); put("from", f.from.value); put("vv", vvJson(f.vv)) }
     }

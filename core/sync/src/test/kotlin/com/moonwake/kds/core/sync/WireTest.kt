@@ -83,6 +83,7 @@ class WireTest {
             Frame.Hello(dev, vv) to """{"t":"hello","v":1,"from":"tab-expo","vv":{"a":5,"b":2}}""",
             Frame.Ack(dev, vv) to """{"t":"ack","v":1,"from":"tab-expo","vv":{"a":5,"b":2}}""",
             Frame.Events(dev, listOf(e)) to """{"t":"events","v":1,"from":"tab-expo","events":[$ew]}""",
+            Frame.Events(dev, emptyList(), vv) to """{"t":"events","v":1,"from":"tab-expo","events":[],"floor":{"a":5,"b":2}}""",
         )
         for ((f, w) in frames) {
             assertEquals(w, Wire.encodeFrame(f))
@@ -118,5 +119,30 @@ class WireTest {
         assertFailsWith<WireException> { Wire.decodeFrame("""{"t":"nope","from":"a"}""") }
         assertFailsWith<WireException> { Wire.decodeEvent("""{"id":"e","dev":"a","seq":1,"hlc":"bad","p":{"t":"ticket_cleared","order":"k"}}""") }
         assertFailsWith<WireException> { Wire.decodePayload("""{"t":"item_bumped","order":"k"}""") }
+    }
+}
+
+class ReplicaGapTest {
+    private val a = DeviceId("tab-a")
+
+    private fun ev(seq: Long) =
+        Event(EventId("a-$seq"), a, seq, Hlc(1_000 + seq, 0, a), Payload.TicketCleared(OrderKey("k$seq")))
+
+    @Test
+    fun `a peer with a gap of its own sends the far side once per Hello, not in a loop`() {
+        val holder = InMemoryEventLog().apply { (1L..3L).forEach { append(ev(it)) }; (6L..8L).forEach { append(ev(it)) } }
+        val r1 = Replica(DeviceId("tab-b"), holder, { 5_000 }, kotlin.random.Random(1))
+        val r2 = Replica(DeviceId("tab-c"), InMemoryEventLog(), { 5_000 }, kotlin.random.Random(2))
+        var toR1 = listOf<Frame>(r2.hello())
+        var frames = 0
+        while (toR1.isNotEmpty()) {
+            val toR2 = toR1.flatMap { r1.handle(it) }
+            frames += toR2.size
+            toR1 = toR2.flatMap { r2.handle(it) }
+            check(frames < 20) { "ping-pong loop" }
+        }
+        assertEquals(3, r2.log.versionVector()[a], "stops at the gap")
+        assertEquals(6, r2.log.size(), "but keeps what came after it, ready for when the gap fills")
+        assertEquals(VersionVector(), holder.floor(), "an in-memory log never prunes, so it has no floor")
     }
 }

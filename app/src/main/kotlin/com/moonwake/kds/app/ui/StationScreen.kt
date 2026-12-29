@@ -1,5 +1,6 @@
 package com.moonwake.kds.app.ui
 
+import com.moonwake.kds.core.model.DefaultConfig
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat

@@ -119,6 +119,32 @@ class SqliteEventLogTest {
     }
 
     @Test
+    fun `a new tablet joining after pruning skips to the floor instead of looping`() {
+        val now = 30 * day
+        val old = open().apply {
+            (1L..6L).forEach { append(ev(a, it, wall = now - 10 * day)) }
+            (7L..9L).forEach { append(ev(a, it, wall = now)) }
+            prune(now - 7 * day, VersionVector().with(a, 9))
+        }
+        assertEquals(VersionVector().with(a, 6), old.floor())
+        val fresh = SqliteEventLog.open(dir.resolve("new.db").toString())
+        val r1 = com.moonwake.kds.core.sync.Replica(DeviceId("tab-old"), old, { now }, kotlin.random.Random(1))
+        val r2 = com.moonwake.kds.core.sync.Replica(DeviceId("tab-new"), fresh, { now }, kotlin.random.Random(2))
+        // Pump frames both ways until quiet; a loop would never get there.
+        var toR1 = listOf<com.moonwake.kds.core.sync.Frame>(r2.hello())
+        var rounds = 0
+        while (toR1.isNotEmpty()) {
+            val toR2 = toR1.flatMap { r1.handle(it) }
+            toR1 = toR2.flatMap { r2.handle(it) }
+            check(++rounds < 20) { "sync did not settle" }
+        }
+        assertEquals(9, fresh.versionVector()[a], "head moved over the floor and the served events")
+        assertEquals(listOf(7L, 8L, 9L), fresh.all().map { it.seq })
+        fresh.close(); old.close()
+        SqliteEventLog.open(dir.resolve("new.db").toString()).use { assertEquals(9, it.versionVector()[a], "raised floor is durable") }
+    }
+
+    @Test
     fun `a failed transaction leaves nothing behind`() {
         JdbcSqlDb.open(dir.resolve("t.db").toString()).use { db ->
             db.exec("CREATE TABLE t(x INTEGER)")

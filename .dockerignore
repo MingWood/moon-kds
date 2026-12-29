@@ -1,0 +1,11 @@
+**/build
+**/.gradle
+.kotlin
+app
+dist
+docs
+tools
+captures
+pings
+local.properties
+*.apk

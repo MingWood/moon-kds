@@ -15,8 +15,11 @@ sealed interface Frame {
     /** "Here is everything I have." Sent on connect and every 2 s as anti-entropy. */
     data class Hello(override val from: DeviceId, val vv: VersionVector) : Frame
 
-    /** A batch of events, oldest first per device (max [Replica.BATCH] per frame). */
-    data class Events(override val from: DeviceId, val events: List<Event>) : Frame
+    /**
+     * A batch of events, oldest first per device (max [Replica.BATCH] per frame). [floor] lists
+     * devices whose older events the sender no longer serves: the receiver skips up to there.
+     */
+    data class Events(override val from: DeviceId, val events: List<Event>, val floor: VersionVector = VersionVector()) : Frame
 
     /** "This is what I have now." Lets the sender continue with the next batch. */
     data class Ack(override val from: DeviceId, val vv: VersionVector) : Frame
@@ -41,7 +44,7 @@ class Replica(
 
     init {
         // On restart, the clock must move past everything already in the log.
-        log.all().forEach { clock.observe(it.hlc) }
+        log.maxHlc()?.let { clock.observe(it) }
     }
 
     /** Records a local action. It is durable in the log before anything is shown or sent (NFR-REL-03). */
@@ -64,22 +67,36 @@ class Replica(
 
     fun handle(frame: Frame): List<Frame> = when (frame) {
         is Frame.Hello -> buildList {
-            val missing = log.missingFrom(frame.vv, BATCH)
-            if (missing.isNotEmpty()) add(Frame.Events(device, missing))
+            serve(frame.vv, contiguousOnly = false)?.let { add(it) }
             // If the peer has events we lack, ask for them.
             if (!log.versionVector().dominates(frame.vv)) add(hello())
         }
         is Frame.Events -> {
+            if (frame.floor.entries.isNotEmpty()) log.raiseFloor(frame.floor)
             for (e in frame.events) {
                 clock.observe(e.hlc)
                 if (log.append(e)) onApplied(e)
             }
             listOf(Frame.Ack(device, log.versionVector()))
         }
-        is Frame.Ack -> {
-            val missing = log.missingFrom(frame.vv, BATCH)
-            if (missing.isNotEmpty()) listOf(Frame.Events(device, missing)) else emptyList()
+        // Only continue a run the peer can use straight away. Events after a gap we can't fill
+        // wait for the next Hello, so a gap on our side costs one batch per Hello, not a loop.
+        is Frame.Ack -> listOfNotNull(serve(frame.vv, contiguousOnly = true))
+    }
+
+    private fun serve(peer: VersionVector, contiguousOnly: Boolean): Frame.Events? {
+        val ours = log.floor()
+        val floor = VersionVector(ours.entries.filter { (d, f) -> f > peer[d] })
+        val start = peer.merge(floor)
+        var missing = log.missingFrom(start, BATCH)
+        if (contiguousOnly) {
+            val next = HashMap<DeviceId, Long>()
+            missing = missing.filter { e ->
+                val want = next[e.device] ?: (start[e.device] + 1)
+                (e.seq == want).also { if (it) next[e.device] = want + 1 }
+            }
         }
+        return if (missing.isEmpty() && floor.entries.isEmpty()) null else Frame.Events(device, missing, floor)
     }
 
     companion object {

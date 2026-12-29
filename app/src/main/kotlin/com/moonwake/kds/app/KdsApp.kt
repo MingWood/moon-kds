@@ -9,9 +9,10 @@ import com.moonwake.kds.app.data.KdsRepository
 import com.moonwake.kds.app.data.PeerDiscovery
 import com.moonwake.kds.app.data.PeerList
 import com.moonwake.kds.app.data.TabletIdentity
-import com.moonwake.kds.app.ui.DefaultConfig
+import com.moonwake.kds.core.model.DefaultConfig
 import com.moonwake.kds.core.engine.KdsEngine
 import com.moonwake.kds.core.ingest.IngestResult
+import com.moonwake.kds.core.net.CloudTransport
 import com.moonwake.kds.core.net.LanTransport
 import com.moonwake.kds.core.store.SqliteEventLog
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
+import java.net.URI
 import java.time.ZoneId
 
 /**
@@ -61,6 +63,24 @@ class KdsApp : Application() {
         runCatching { PeerDiscovery(this, e.device) { transport.addPeer(it) }.start() }
             .onFailure { Log.w(TAG, "mDNS discovery unavailable: $it") }
         Log.i(TAG, "LAN sync on as ${e.device}, port ${LanTransport.PORT}")
+        startCloud(e, identity, scope)
+    }
+
+    /**
+     * Moon Cloud as one more peer (§7.4): uploads the log (which is what lets [KdsEngine.prune]
+     * free space) and relays to tablets the LAN can't reach. Off until a URL is configured:
+     * `cloud.txt` in the app's files (one line, wss://host/kds/relay) or the build's KDS_CLOUD_URL.
+     */
+    private fun startCloud(e: KdsEngine, identity: com.moonwake.kds.core.net.DeviceIdentity, scope: CoroutineScope) {
+        val url = File(filesDir, "cloud.txt").takeIf { it.exists() }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
+            ?: BuildConfig.KDS_CLOUD_URL.takeIf { it.isNotEmpty() }
+        if (url == null) {
+            Log.i(TAG, "Cloud sync off: no URL configured")
+            return
+        }
+        runCatching { CloudTransport(e.node, identity, scope, URI(url)).start() }
+            .onSuccess { Log.i(TAG, "Cloud sync on: $url") }
+            .onFailure { Log.e(TAG, "Cloud sync failed to start", it) }
     }
 
     /** One-off move from 0.1.x, which kept only raw tickets: replay them into the empty log. */

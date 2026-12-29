@@ -3,6 +3,7 @@ package com.moonwake.kds.core.store
 import com.moonwake.kds.core.model.DeviceId
 import com.moonwake.kds.core.model.Event
 import com.moonwake.kds.core.model.EventId
+import com.moonwake.kds.core.model.Hlc
 import com.moonwake.kds.core.model.VersionVector
 import com.moonwake.kds.core.sync.EventLog
 import com.moonwake.kds.core.sync.Wire
@@ -88,6 +89,32 @@ class SqliteEventLog(private val db: SqlDb) : EventLog, AutoCloseable {
         }
         return out
     }
+
+    /** Below the lowest seq we still hold, or our head if we hold none: what pruning removed. */
+    override fun floor(): VersionVector {
+        val lowest = db.query("SELECT device, MIN(seq) FROM events GROUP BY device") { DeviceId(it.string(0)) to it.long(1) }.toMap()
+        return VersionVector(vv.entries.mapValues { (d, head) -> minOf(head, (lowest[d] ?: (head + 1)) - 1) }.filterValues { it > 0 })
+    }
+
+    @Synchronized
+    override fun raiseFloor(floor: VersionVector) {
+        val next = db.transaction {
+            var out = vv
+            for ((device, f) in floor.entries) {
+                var top = maxOf(out[device], f)
+                if (top == out[device]) continue
+                val after = db.query("SELECT seq FROM events WHERE device = ? AND seq > ? ORDER BY seq", device.value, top) { it.long(0) }
+                for (s in after) if (s == top + 1) top = s else break
+                db.exec("INSERT INTO heads(device, seq) VALUES(?, ?) ON CONFLICT(device) DO UPDATE SET seq = excluded.seq", device.value, top)
+                out = out.with(device, top)
+            }
+            out
+        }
+        vv = next
+    }
+
+    override fun maxHlc(): Hlc? =
+        db.query("SELECT body FROM events WHERE wall_ms = (SELECT MAX(wall_ms) FROM events)") { Wire.decodeEvent(it.string(0)).hlc }.maxOrNull()
 
     override fun all(): List<Event> =
         db.query("SELECT body FROM events ORDER BY device, seq") { Wire.decodeEvent(it.string(0)) }

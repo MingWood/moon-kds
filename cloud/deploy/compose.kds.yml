@@ -1,0 +1,42 @@
+# Moon Cloud on a Moonbase EC2 box (DESIGN.md §7.4.2). Its own Compose project, so it deploys and
+# restarts independently of Moonbase:
+#
+#   cd /srv/moon-kds            # holds this file and its .env
+#   docker compose -f compose.kds.yml pull
+#   docker compose -f compose.kds.yml up -d
+#
+# Nginx on the host proxies /kds/ to 127.0.0.1:8090 (cloud/deploy/nginx-kds.conf). The internal
+# API for Moonbase is on 127.0.0.1:8091 and is never proxied. Settings and secrets come from the
+# .env next to this file (same as Moonbase prod); nothing secret is in the image or this file.
+name: moon-kds
+
+services:
+  kds-cloud:
+    image: ${KDS_IMAGE:-ghcr.io/mingwood/moon-kds-cloud:latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8090:8080"   # public API, via Nginx only
+      - "127.0.0.1:8091:8081"   # internal API, for Moonbase's backend
+    environment:
+      KDS_DB_URL: ${KDS_DB_URL:?Variable not set}           # jdbc:postgresql://host:5432/db
+      KDS_DB_USER: ${KDS_DB_USER:?Variable not set}         # its own user, owner of schema kds only
+      KDS_DB_PASSWORD: ${KDS_DB_PASSWORD:?Variable not set}
+      KDS_SHOP_CA_PEM: ${KDS_SHOP_CA_PEM:-}                 # the shop CA certificate (public)
+      KDS_DEV_SHOP_SEED: ${KDS_DEV_SHOP_SEED:-}             # staging only: trust the test CA instead
+      KDS_INTERNAL_TOKEN: ${KDS_INTERNAL_TOKEN:-}           # unset = internal API off
+      KDS_SHOP_ZONE: ${KDS_SHOP_ZONE:-America/Los_Angeles}
+      KDS_RELAY_WINDOW_HOURS: ${KDS_RELAY_WINDOW_HOURS:-36}
+    # Shares the box with Moonbase: a KDS problem must not starve it.
+    mem_limit: 384m
+    memswap_limit: 384m
+    cpus: 0.75
+    pids_limit: 200
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }

@@ -11,6 +11,8 @@ android {
 
     defaultConfig {
         applicationId = "com.moonwake.kds"
+        // Moon Cloud relay, e.g. wss://staging.example.com/kds/relay (-PkdsCloudUrl=...). Empty = off.
+        buildConfigField("String", "KDS_CLOUD_URL", "\"${providers.gradleProperty("kdsCloudUrl").getOrElse("")}\"")
         minSdk = 26          // Android 8.0: covers the URAO (Android 16), Galaxy Tab S6 Lite and Tab A11+
         targetSdk = 35
         versionCode = 6

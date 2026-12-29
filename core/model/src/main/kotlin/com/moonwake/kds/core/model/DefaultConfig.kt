@@ -1,17 +1,11 @@
-package com.moonwake.kds.app.ui
+package com.moonwake.kds.core.model
 
-import com.moonwake.kds.core.model.Config
-import com.moonwake.kds.core.model.Field
-import com.moonwake.kds.core.model.Match
-import com.moonwake.kds.core.model.RoutingRule
-import com.moonwake.kds.core.model.StationId
-import com.moonwake.kds.core.model.TimerThresholds
 
 /** A station the tablet can show, with its display name. */
 data class StationDef(val id: StationId, val name: String)
 
 /**
- * PLACEHOLDER until Moonbase sends the shop config (ConfigChanged events, FR-CFG-*).
+ * Shared by the tablets and the cloud, so both route the same way. PLACEHOLDER until Moonbase sends the shop config (ConfigChanged events, FR-CFG-*).
  *
  * Moonwake's stations and routing as a first guess. Printed tickets carry no category yet (the
  * catalog sync isn't built), so item-name rules follow the category rules; anything unmatched

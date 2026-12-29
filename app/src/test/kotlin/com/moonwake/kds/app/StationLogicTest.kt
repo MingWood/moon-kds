@@ -1,7 +1,7 @@
 package com.moonwake.kds.app
 
 import com.moonwake.kds.app.data.InMemoryKdsRepository
-import com.moonwake.kds.app.ui.DefaultConfig
+import com.moonwake.kds.core.model.DefaultConfig
 import com.moonwake.kds.app.ui.RecallLogic
 import com.moonwake.kds.app.ui.StationActions
 import com.moonwake.kds.app.ui.StationLogic
