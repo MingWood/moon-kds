@@ -52,11 +52,11 @@ object Kds {
     private fun lerp(a: Color, b: Color, t: Float) =
         Color(a.red + (b.red - a.red) * t, a.green + (b.green - a.green) * t, a.blue + (b.blue - a.blue) * t, 1f)
 
-    /** Barlow (SIL OFL, licence in assets/licenses). One place to swap the KDS font. */
-    val Barlow = FontFamily(
-        Font(R.font.barlow_regular, FontWeight.Normal),
-        Font(R.font.barlow_medium, FontWeight.Medium),
-        Font(R.font.barlow_semibold, FontWeight.SemiBold),
-        Font(R.font.barlow_bold, FontWeight.Bold),
+    /** Source Sans 3 by Adobe (SIL OFL, licence in assets/licenses). One place to swap the KDS font. */
+    val Font = FontFamily(
+        Font(R.font.source_sans_regular, FontWeight.Normal),
+        Font(R.font.source_sans_medium, FontWeight.Medium),
+        Font(R.font.source_sans_semibold, FontWeight.SemiBold),
+        Font(R.font.source_sans_bold, FontWeight.Bold),
     )
 }

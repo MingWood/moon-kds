@@ -87,7 +87,7 @@ private fun T(
     align: TextAlign? = null,
 ) = Text(
     text, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis, textAlign = align,
-    style = TextStyle(fontFamily = Kds.Barlow, fontSize = size, color = color, fontWeight = weight, textDecoration = decoration),
+    style = TextStyle(fontFamily = Kds.Font, fontFeatureSettings = "tnum", fontSize = size, color = color, fontWeight = weight, textDecoration = decoration),
 )
 
 /**

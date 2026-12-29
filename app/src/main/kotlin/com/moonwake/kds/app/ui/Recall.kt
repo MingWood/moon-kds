@@ -81,7 +81,7 @@ object RecallLogic {
 private fun T(text: String, size: TextUnit, color: androidx.compose.ui.graphics.Color = Kds.Text, weight: FontWeight = FontWeight.Normal,
               modifier: Modifier = Modifier, decoration: TextDecoration? = null, maxLines: Int = Int.MAX_VALUE) =
     Text(text, modifier, maxLines = maxLines,
-        style = TextStyle(fontFamily = Kds.Barlow, fontSize = size, color = color, fontWeight = weight, textDecoration = decoration))
+        style = TextStyle(fontFamily = Kds.Font, fontFeatureSettings = "tnum", fontSize = size, color = color, fontWeight = weight, textDecoration = decoration))
 
 /**
  * Recall: every finished ticket, newest first, searchable by name or item. Expand a ticket to
@@ -113,7 +113,7 @@ fun RecallSheet(
                 if (query.isEmpty()) T("Search by name or item", 20.sp, Kds.Mute)
                 BasicTextField(
                     query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                    textStyle = TextStyle(fontFamily = Kds.Barlow, fontSize = 20.sp, color = Kds.Text),
+                    textStyle = TextStyle(fontFamily = Kds.Font, fontSize = 20.sp, color = Kds.Text),
                     cursorBrush = SolidColor(Kds.Text),
                 )
             }
