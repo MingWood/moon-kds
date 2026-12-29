@@ -1,0 +1,55 @@
+name: Cloud image
+
+# Builds the Moon Cloud server image and pushes it to ghcr.io/mingwood/moon-kds-cloud, tagged
+# sha-<short hash> (and latest on main). The EC2 boxes pull it; see cloud/README.md.
+on:
+  push:
+    paths: ["core/**", "cloud/**", "*.gradle.kts", "gradle/**", ".github/workflows/cloud-image.yml"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: cloud-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Core and cloud tests
+        run: ./gradlew test --no-daemon
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/moon-kds-cloud
+          tags: |
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: cloud/server/Dockerfile
+          platforms: linux/amd64   # the Moonbase boxes are x86
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

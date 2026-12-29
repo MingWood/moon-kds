@@ -1,0 +1,13 @@
+captures/
+pings/
+__pycache__/
+*.pyc
+.gradle/
+build/
+.kotlin/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+.claude/worktrees/

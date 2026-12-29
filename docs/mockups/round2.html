@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moon KDS screen mockups, round 2</title>
+<meta name="claude:search" content="Static mockups of a coffee shop kitchen display system's tablet screens at their real 1280 by 800 size. Shows an order lookup that explains where each item was routed and which tablets have it, a sheet for moving a misrouted item to another station, and a formatting rules settings screen with coloured tags and a live preview. Each screen is annotated with requirements and review questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0d0e);--ink:light-dark(#111,#eceef0);--mute:light-dark(#555,#a3a8ae);--line:light-dark(#d9dcdf,#2a2d31);--mint:#b8f5d0;--mintink:light-dark(#0f3d25,#b8f5d0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--mint);color:#0b1f14;padding:40px max(16px,4vw) 32px}
+header div{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Space Grotesk",sans-serif;margin:0 0 12px}
+header p{margin:0;max-width:68ch;font-size:17px}
+main{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw) 64px}
+h2{font:700 28px/1.1 "Space Grotesk",sans-serif;margin:48px 0 8px}
+.lede{color:var(--mute);margin:0 0 16px;max-width:70ch}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+@media(max-width:1000px){.row{grid-template-columns:1fr}}
+.notes{border-top:3px solid var(--ink);padding-top:12px;font-size:15px}
+.notes h3{font:700 15px/1.3 "Space Grotesk",sans-serif;margin:0 0 6px}
+.notes ul{margin:0 0 16px;padding-left:18px}.notes li{margin-bottom:6px}
+.notes code{font-size:13px;background:light-dark(#eef0f2,#1c1f22);padding:1px 5px;border-radius:4px}
+.ask{background:light-dark(#e9fdf1,#12261b);border-left:4px solid #2d9c5e;padding:10px 12px;margin:0 0 16px}
+.frame{width:100%;aspect-ratio:1280/800;position:relative;border-radius:14px;overflow:hidden;box-shadow:0 0 0 10px #1b1d20,0 0 0 11px #3a3d42;margin:11px}
+.frame>.scr{position:absolute;top:0;left:0;width:1280px;height:800px;transform-origin:0 0}
+.size{font-size:13px;color:var(--mute);margin:14px 0 0 11px}
+.foot{margin-top:56px;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:16px}
+
+/* KDS screen vocabulary (fixed dark, as on the tablet) */
+.scr{background:#0e1013;color:#e9ecef;font-family:"Barlow Semi Condensed",Inter,sans-serif;display:flex;flex-direction:column}
+.bar{height:52px;display:flex;align-items:center;gap:22px;padding:0 18px;background:#16191d;border-bottom:1px solid #262a30;font-size:20px;font-weight:600;flex:none}
+.bar .st{font-size:26px;font-weight:700}
+.bar .q{color:#9aa3ad;font-weight:500}
+.bar .sp{flex:1}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#34c37a;margin-right:6px}
+.dot.w{background:#f0b429}
+.bar .net{font-size:17px;font-weight:500;color:#c7cdd4}
+.grid{flex:1;padding:12px 104px 0 12px;column-count:5;column-gap:12px;column-fill:auto;overflow:hidden;min-height:0}
+.grid.x{column-count:4}
+.t{break-inside:avoid;background:#1a1e23;border-radius:10px;margin-bottom:12px;overflow:hidden;border:2px solid transparent}
+.th{display:flex;align-items:baseline;gap:8px;padding:9px 12px;font-weight:700;font-size:22px;min-height:52px;align-items:center}
+.th .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th .tm{font-variant-numeric:tabular-nums;font-size:22px}
+.th small{font-size:15px;font-weight:600;opacity:.85}
+.g .th{background:#1f2a24}.y .th{background:#e0a419;color:#1b1400}.r .th{background:#d8483b;color:#fff}
+.it{display:flex;align-items:center;gap:8px;min-height:64px;padding:8px 12px;border-top:1px solid #262b31;font-size:22px;font-weight:600;line-height:1.15}
+.it .q{font-weight:700;color:#9fd3ff;min-width:26px}
+.it .nm{flex:1}
+.it .md{display:block;font-size:17px;font-weight:500;color:#aab3bd;margin-top:2px}
+.it.done{color:#69727c;text-decoration:line-through;text-decoration-thickness:2px}
+.it.done .pill{opacity:.45}
+.pill{display:inline-block;font:700 14px/1 Inter,sans-serif;letter-spacing:.02em;padding:5px 8px;border-radius:6px;margin:3px 4px 0 0;color:#fff;text-decoration:none;vertical-align:middle}
+.decaf{background:#7c4dff}.dark{background:#5b3a29}.oat{background:#c77a12}.alm{background:#2e8b57}.whole{background:#4b5563}.hot{background:#b42318}.alg{background:#ff2e4d}
+.note{color:#ff8a8a;font-size:17px;display:block;margin-top:2px}
+.chip{font:700 13px/1 Inter,sans-serif;padding:5px 7px;border-radius:5px;background:#2b3138;color:#cdd3da;flex:none}
+.rdy{color:#46d18a;font:700 14px/1 Inter,sans-serif;flex:none}
+.wait{color:#8b95a0;font:600 14px/1 Inter,sans-serif;flex:none}
+.complete{border-color:#34c37a}
+.complete .th{background:#1f6b45;color:#fff}
+.cl{background:#34c37a;color:#06210f;font:700 18px/1 Inter,sans-serif;text-align:center;padding:14px 8px}
+.badge{position:absolute;right:0;top:64px;bottom:72px;width:96px;display:flex;align-items:center;justify-content:flex-end;padding-right:10px}
+.badge div{background:#262b31;border:2px solid #34c37a;border-radius:14px;padding:12px 8px;text-align:center;width:78px}
+.badge b{display:block;font-size:34px;line-height:1}
+.badge span{display:block;font:600 13px/1.2 Inter,sans-serif;color:#b9c1c9;margin-top:6px}
+.toast{position:absolute;left:18px;bottom:16px;background:#2b3138;border-radius:10px;padding:0 6px 0 16px;height:56px;display:flex;align-items:center;gap:18px;font-size:20px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.toast button{all:unset;background:#9fd3ff;color:#06263d;font:700 18px/1 Inter,sans-serif;padding:12px 18px;border-radius:8px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center}
+.dlg{width:560px;background:#1f2429;border-radius:16px;padding:28px 28px 24px;font-size:22px}
+.dlg h4{font-size:32px;margin:0 0 8px}
+.dlg p{margin:0 0 6px;color:#c7cdd4;font-size:21px}
+.dlg .b{display:flex;gap:14px;margin-top:22px}
+.dlg .b span{flex:1;text-align:center;padding:20px 0;border-radius:12px;font:700 20px/1 Inter,sans-serif}
+.dlg .c{background:#2f363d}.dlg .k{background:#d8483b;color:#fff}
+.bar .warn{color:#1b1400;background:#e0a419;border-radius:8px;padding:6px 12px;font-size:17px;font-weight:700}
+.srch{all:unset;background:#2b3138;border-radius:10px;padding:8px 14px;font:600 17px/1 Inter,sans-serif;color:#dfe4ea}
+.side{position:absolute;top:52px;right:0;bottom:0;width:620px;background:#181c21;border-left:1px solid #2e343b;box-shadow:-12px 0 30px rgba(0,0,0,.45);padding:20px 22px;font-size:20px;overflow:hidden}
+.side h4{font-size:30px;margin:0 0 4px}
+.side .sub{color:#aab3bd;font-size:18px;margin-bottom:14px}
+.inp{background:#0e1013;border:2px solid #9fd3ff;border-radius:10px;padding:12px 14px;font-size:22px;margin-bottom:16px}
+.card{background:#20252b;border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.card .h{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:22px}
+.card .w{color:#aab3bd;font-size:17px;font-weight:500;margin-top:4px}
+.card .w b{color:#e9ecef}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tabs span{font:600 14px/1 Inter,sans-serif;padding:7px 9px;border-radius:6px;background:#2b3138;color:#cdd3da}
+.tabs .ok::before{content:"✓ ";color:#46d18a}
+.tabs .bad{background:#4a3410;color:#f6c75b}.tabs .bad::before{content:"⚠ "}
+.btn{display:inline-block;font:700 18px/1 Inter,sans-serif;padding:14px 18px;border-radius:10px;background:#9fd3ff;color:#06263d;margin-top:12px}
+.sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:820px;background:#1f2429;border-radius:18px;padding:26px 28px}
+.sheet h4{font-size:30px;margin:0 0 4px}.sheet .sub{color:#aab3bd;font-size:19px;margin:0 0 18px}
+.seg{display:flex;background:#0e1013;border-radius:12px;padding:5px;margin-bottom:18px;font:700 18px/1 Inter,sans-serif}
+.seg span{flex:1;text-align:center;padding:14px 0;border-radius:9px;color:#aab3bd}.seg .on{background:#2f363d;color:#fff}
+.sts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sts span{background:#2b3138;border-radius:12px;padding:26px 10px;text-align:center;font-size:24px;font-weight:700}
+.sts .cur{opacity:.4}.sts .pick{background:#1f6b45;outline:3px solid #46d18a}
+.chk{display:flex;gap:12px;align-items:center;margin-top:18px;font-size:20px;color:#dfe4ea}
+.chk i{width:30px;height:30px;border-radius:7px;border:2px solid #9fd3ff;display:inline-flex;align-items:center;justify-content:center;font-style:normal;color:#9fd3ff;flex:none}
+.chk small{display:block;color:#8f98a2;font-size:16px}
+.set{flex:1;display:grid;grid-template-columns:600px 1fr;min-height:0}
+.list{padding:16px 18px;border-right:1px solid #262a30;overflow:hidden}
+.list h4,.ed h4{font-size:24px;margin:0 0 12px}
+.rule{display:flex;align-items:center;gap:12px;background:#1a1e23;border-radius:10px;padding:12px 14px;margin-bottom:10px;font-size:19px;min-height:64px}
+.rule .gr{color:#59616b;font-size:22px;letter-spacing:-2px}
+.rule .tx{flex:1}.rule .tx small{display:block;color:#8f98a2;font-size:15px}
+.rule.sel{outline:2px solid #9fd3ff;background:#20262d}
+.tog{width:52px;height:30px;border-radius:15px;background:#34c37a;position:relative;flex:none}
+.tog::after{content:"";position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff}
+.add{border:2px dashed #3a414a;border-radius:10px;padding:16px;text-align:center;color:#9fd3ff;font-weight:700;font-size:19px}
+.ed{padding:16px 22px}
+.fld{margin-bottom:14px}.fld label{display:block;color:#8f98a2;font:600 14px/1 Inter,sans-serif;margin-bottom:6px}
+.fld .v{background:#0e1013;border:1px solid #333a42;border-radius:9px;padding:11px 12px;font-size:20px}
+.sw{display:flex;gap:10px}.sw i{width:40px;height:40px;border-radius:9px;display:inline-block}.sw .on{outline:3px solid #fff;outline-offset:2px}
+.prev{margin-top:6px;width:300px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Moon KDS screens, round 2</h1>
+<p>Finding out why an order is missing, moving a misrouted item mid-service, and the formatting rules settings. Drawn at the URAO tablet's 1280×800 size. Orders, names and times are sample data.</p>
+</div></header>
+<main>
+
+<h2>"Why isn't this here?"</h2>
+<p class="lede">A barista on Slow Bar can't see #1052. They tap the search icon, type 1052, and the tablet explains where each item went. The status bar also warns that this tablet is behind.</p>
+<div class="row">
+  <div><div class="frame"><div class="scr" id="s1"></div></div><p class="size">1280 × 800, landscape</p></div>
+  <div class="notes">
+    <h3>What it shows</h3>
+    <ul>
+      <li><b>Per item:</b> the station it was routed to and the rule that matched, in plain words (<code>FR-UI-19</code>).</li>
+      <li><b>Per tablet:</b> which tablets have the order. A tablet that is offline or behind is named.</li>
+      <li><b>Behind warning:</b> the status bar turns yellow when this tablet is missing updates, instead of quietly showing less (<code>FR-UI-13</code>, <code>FR-UI-19</code>).</li>
+      <li><b>Fix it here:</b> a "Move to Slow Bar" button right where the problem is found (<code>FR-RTE-13</code>).</li>
+    </ul>
+    <div class="ask"><b>For you to decide:</b> should the search be a button in the status bar (shown), or open with a long press anywhere on the queue?</div>
+  </div>
+</div>
+
+<h2>Move a misrouted item</h2>
+<p class="lede">Long-press an item (or tap "Move" in the lookup) and pick where it should go. It moves on every tablet within a second. Nothing is touched on the Square Terminal.</p>
+<div class="row">
+  <div><div class="frame"><div class="scr" id="s2"></div></div><p class="size">1280 × 800, landscape</p></div>
+  <div class="notes">
+    <h3>What it shows</h3>
+    <ul>
+      <li>Six large station buttons, so it's two taps: long-press, then the station (<code>FR-RTE-13</code>).</li>
+      <li>"Just this item" or "the whole ticket".</li>
+      <li><b>Fix the rule too:</b> sends a request to the routing master, so the next order goes to the right place. Only the owner or a manager can approve a rule change (<code>FR-RTE-09</code>, <code>FR-RTE-11</code>).</li>
+    </ul>
+    <div class="ask"><b>For you to decide:</b> can any staff member change a rule mid-service, or only move items, with rule changes left to you or a manager?</div>
+  </div>
+</div>
+
+<h2>Formatting rules</h2>
+<p class="lede">The settings screen on the routing master tablet (the same list appears in Moonbase). Each rule says what to look for and how to show it, with a live preview.</p>
+<div class="row">
+  <div><div class="frame"><div class="scr" id="s3"></div></div><p class="size">1280 × 800, landscape</p></div>
+  <div class="notes">
+    <h3>What it shows</h3>
+    <ul>
+      <li><b>Day-one rules:</b> espresso and milk types (decaf, dark roast, oat, almond, whole), plus allergy words in red (<code>FR-FMT</code>, D-009).</li>
+      <li><b>Each rule:</b> what to match (modifier, item or note), the text to look for, the short label, its colour and which stations use it.</li>
+      <li><b>Preview:</b> a sample ticket updates as the rule is edited.</li>
+      <li>Drag the handle to change which rule wins when two match.</li>
+    </ul>
+    <div class="ask"><b>For you to decide:</b> are these the right labels and colours? Colours are placeholders; tell me any you'd change, or the exact modifier names from your Square catalog.</div>
+  </div>
+</div>
+
+<p class="foot">Next round: the drink label, the Samsung 10.4" layout and the Moonbase dashboard pages.</p>
+</main>
+
+<script>
+{
+const P={decaf:'DECAF',dark:'DARK ROAST',oat:'OAT',alm:'ALMOND',whole:'WHOLE',hot:'EXTRA HOT'};
+const pills=a=>(a||[]).map(k=>`<span class="pill ${k}">${P[k]}</span>`).join('');
+const item=i=>`<div class="it${i.done?' done':''}"><span class="q">${i.q||1}×</span><span class="nm">${i.n}${i.m?`<span class="md">${i.m}</span>`:''}<span>${pills(i.p)}</span></span></div>`;
+const tk=t=>`<div class="t ${t.c}"><div class="th"><span class="n">#${t.no} ${t.who} <small>${t.how}</small></span><span class="tm">${t.tm}</span></div>${t.items.map(item).join('')}</div>`;
+const bar=(st,q,warn)=>`<div class="bar"><span class="st">${st}</span><span class="q">${q}</span><span class="sp"></span>${warn?`<span class="warn">Missing 3 updates from Expo · catching up</span>`:''}<span class="net"><i class="dot${warn?' w':''}"></i>LAN ${warn?'6':'7'} of 7</span><span class="net"><i class="dot"></i>Cloud</span><span class="net"><i class="dot"></i>Square</span><button class="srch">🔍 Find order</button><span>9:15 AM</span></div>`;
+const slow=[
+ {no:1044,who:'Elle',how:'To go',tm:'5:20',c:'r',items:[{n:'Pour-over',m:'Ethiopia, 12 oz'}]},
+ {no:1047,who:'Leo',how:'Here',tm:'3:42',c:'y',items:[{n:'Chemex for two',m:'Colombia'}]},
+ {no:1049,who:'Jo',how:'To go',tm:'2:15',c:'g',items:[{n:'Pour-over',m:'Kenya, 16 oz'},{n:'Cold brew 16 oz',p:['oat']}]},
+ {no:1050,who:'Cy',how:'Here',tm:'1:40',c:'g',items:[{n:'AeroPress',m:'Guatemala'}]},
+ {no:1053,who:'Uma',how:'To go',tm:'0:22',c:'g',items:[{n:'Pour-over',m:'Ethiopia, 12 oz'}]}
+];
+const q=`<div class="grid">${slow.map(tk).join('')}</div>`;
+document.getElementById('s1').innerHTML=bar('Slow Bar','5 open',1)+q+`<div class="side">
+<h4>Find an order</h4><div class="sub">Search by number or name</div>
+<div class="inp">1052</div>
+<div class="card"><div class="h"><span>#1052 Hana · To go</span><span>3:05</span></div><div class="w">Received 9:12 AM by Expo and Barback</div></div>
+<div class="card"><div class="h"><span>1× Pour-over, Kenya</span><span class="chip">ESPRESSO</span></div>
+<div class="w">Sent to <b>Espresso</b> because the item is in category <b>"Brewed coffee"</b>, and the rule says Brewed coffee → Espresso.</div>
+<div class="tabs"><span class="ok">Espresso</span><span class="ok">Expo</span><span class="ok">Barback</span><span class="bad">Slow Bar Barback offline since 9:02</span></div>
+<span class="btn">Move to Slow Bar</span></div>
+<div class="card"><div class="h"><span>1× Butter croissant</span><span class="chip">FOOD</span></div>
+<div class="w">Sent to <b>Food</b>: category <b>"Pastry"</b> → Food.</div></div>
+</div>`;
+document.getElementById('s2').innerHTML=bar('Espresso','18 open',0)+`<div class="grid">${[
+ {no:1048,who:'Ava',how:'To go',tm:'4:10',c:'y',items:[{n:'Cappuccino',p:['decaf']}]},
+ {no:1050,who:'Cy',how:'Here',tm:'3:31',c:'y',items:[{n:'Flat white'}]},
+ {no:1051,who:'Ike',how:'To go',tm:'3:12',c:'y',items:[{n:'Latte 12 oz',p:['oat']}]},
+ {no:1052,who:'Hana',how:'To go',tm:'3:05',c:'y',items:[{n:'Pour-over',m:'Kenya'}]},
+ {no:1054,who:'Pat',how:'Here',tm:'1:02',c:'g',items:[{n:'Mocha',p:['alm']}]},
+ {no:1055,who:'Rae',how:'To go',tm:'0:40',c:'g',items:[{n:'Americano',p:['dark']}]},
+ {no:1056,who:'Vic',how:'To go',tm:'0:15',c:'g',items:[{n:'Cortado',p:['whole']}]}
+].map(tk).join('')}</div><div class="dim"><div class="sheet">
+<h4>Move "Pour-over, Kenya" (#1052)</h4><p class="sub">Pick where it should go. It moves on every tablet straight away.</p>
+<div class="seg"><span class="on">Just this item</span><span>The whole ticket</span></div>
+<div class="sts"><span class="cur">Espresso<br><small style="font-size:15px">now here</small></span><span class="pick">Slow Bar</span><span>Slow Bar Barback</span><span>Food</span><span>Barback</span><span>Expo</span></div>
+<div class="chk"><i>✓</i><span>Also fix the rule: "Brewed coffee" goes to Slow Bar<small>Sent to the routing master for a manager to approve. Until then, only this item moves.</small></span></div>
+</div></div>`;
+const rules=[
+ ['Decaf','Modifier contains "decaf"','decaf','All bar stations, Expo',1],
+ ['Dark roast','Modifier contains "dark roast"','dark','All bar stations, Expo'],
+ ['Oat milk','Modifier contains "oat"','oat','All bar stations, Expo'],
+ ['Almond milk','Modifier contains "almond"','alm','All bar stations, Expo'],
+ ['Whole milk','Modifier contains "whole"','whole','Espresso only'],
+ ['Allergies','Note contains "allergy", "nut", "gluten"','alg','Every station']
+];
+document.getElementById('s3').innerHTML=`<div class="bar"><span class="st">Settings</span><span class="q">Formatting rules · routing master</span><span class="sp"></span><span class="net"><i class="dot"></i>Synced to 7 tablets and Moonbase</span><span>9:20 AM</span></div>
+<div class="set"><div class="list"><h4>Rules (top wins when two match)</h4>
+${rules.map(r=>`<div class="rule${r[4]?' sel':''}"><span class="gr">⋮⋮</span><span class="tx">${r[0]}<small>${r[1]} · ${r[3]}</small></span><span class="pill ${r[2]}">${r[2]==='alg'?'⚠ NOTE':P[r[2]]}</span><span class="tog"></span></div>`).join('')}
+<div class="add">+ Add a rule</div></div>
+<div class="ed"><h4>Edit rule: Decaf</h4>
+<div class="fld"><label>Look in</label><div class="v">Modifiers</div></div>
+<div class="fld"><label>Text to find (any of)</label><div class="v">decaf, decaffeinated</div></div>
+<div class="fld"><label>Show as</label><div class="v">DECAF</div></div>
+<div class="fld"><label>Colour</label><div class="sw"><i class="on" style="background:#7c4dff"></i><i style="background:#5b3a29"></i><i style="background:#c77a12"></i><i style="background:#2e8b57"></i><i style="background:#4b5563"></i><i style="background:#b42318"></i><i style="background:#1d70b8"></i></div></div>
+<div class="fld"><label>Stations</label><div class="v">Espresso, Slow Bar, Slow Bar Barback, Expo</div></div>
+<div class="fld"><label>Preview</label><div class="prev">${tk({no:1042,who:'Sam',how:'To go',tm:'0:45',c:'g',items:[{n:'Cortado',p:['decaf','oat']}]})}</div></div>
+</div></div>`;
+const fit=()=>document.querySelectorAll('.frame').forEach(f=>f.firstElementChild.style.transform=`scale(${f.clientWidth/1280})`);
+const ro=new ResizeObserver(fit);document.querySelectorAll('.frame').forEach(f=>ro.observe(f));fit();
+}
+</script>
+</body>
+</html>
