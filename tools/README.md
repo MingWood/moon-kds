@@ -93,7 +93,26 @@ far apart in time, and what Square does if you stop one of them mid-test.
 
 ---
 
-## S8: Label printer lag (ping-logger)
+## S8: Label printer over USB-C
+
+The plan is one tablet cabled to each Star mC-Label3 (D-029). Test one printer first, outside service:
+
+1. Turn off the Square Terminal's Bluetooth printing to this printer: remove the printer in Square, and unpair it.
+2. Connect the Galaxy Tab A11+ to the printer's **USB-C** port with a short USB-C cable that supports data and charging.
+   Check that the tablet shows it is charging.
+3. Install Star's printer setup app from Google Play on the tablet, find the printer over **USB**, and print a test label.
+4. Check it recovers. After each of these, wait a few seconds and print again, and note whether you had to tap or re-pair anything:
+   - unplug the cable and plug it back in
+   - restart the tablet
+   - turn the printer off and on
+5. Leave it connected for a few hours with a print now and then, and check the battery hasn't gone down.
+
+Tell me which steps worked, and what the screen said for any that didn't. If all is well, the next step is a test
+label printed by Moon KDS itself.
+
+## S8 (network printers only): Label printer lag (ping-logger)
+
+Only needed if a label printer ends up on Ethernet or a Wi-Fi bridge instead of USB.
 
 1. Find the Star printer's address in UniFi (*Client devices*), and give it a fixed IP while you're there.
 2. On a laptop on the same Wi-Fi, run this during a busy period, for an hour or two:

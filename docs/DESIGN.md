@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | DRAFT, revision 0.37 |
+| **Status** | DRAFT, revision 0.38 |
 | **Owner** | Moonwake Roasters |
-| **Last updated** | 2026-12-28 |
+| **Last updated** | 2027-01-01 |
 | **Benchmark** | Fresh KDS (the feature set and reliability we must meet or beat) |
 
 > This document is the single source of truth for requirements, architecture and decisions.
@@ -23,7 +23,7 @@
 |---|---|---|---|
 | 1 | **Confirm tablet details:** how many URAO and how many Galaxy Tab S6 Lite tablets; the Android version on the Galaxy Tab A11+ and S6 Lite; the URAO's physical RAM (*Settings › About tablet*) | WS-1 | Quick, no tools needed |
 | 2 | **S2, offline printing:** unplug the modem's cable line *and* cellular backup (or pull the WAN cable from the UniFi gateway) during a quiet moment, take a test order in Square's Offline Mode, and note whether Fresh's tablets still receive the ticket | WS-1 | Fresh's existing printer stations are enough for this; no new tools |
-| 3 | ⏸ **S8, label printer (Star mC-Label3, model ✔): on hold.** It is paired to the Square Terminal over **Bluetooth**; it has an Ethernet port but no Wi-Fi. Ethernet is the recommended way for tablets to print to it (any tablet can print, failover, no pairing). Ming to confirm whether an Ethernet run to it is possible; then the ping logger (steps in `tools/README.md`) | WS-1 | Waiting on the Ethernet question |
+| 3 | **S8, label printers over USB-C (two Star mC-Label3):** Ethernet can't reach one of them and is doubtful for the other, so the plan is one tablet cabled to each printer (D-029). Test one printer with the Galaxy Tab A11+ (steps in `tools/README.md`, S8): it charges and prints over the same cable, and reconnects by itself after unplugging and restarts | WS-1 | Turn off the Square Terminal's Bluetooth printing to that printer for the test |
 | 4 | **UniFi check:** on the Wi-Fi network the tablets use, confirm *Client Device Isolation* is off and multicast/mDNS is not blocked | WS-1 | Screenshot of the SSID settings is enough |
 | 5 | **Review mockups** round 1 ([page](https://claude.ai/artifact/11Khifni86GGKmhwBeSawm): Espresso station, Expo, early-clear dialog) and round 2 ([page](https://claude.ai/artifact/S5Ezp7Q21LAji2Z29mG6RZ): order lookup, moving a misrouted item, formatting rules). Each page has "For you to decide" questions (5 in all). Sources in `docs/mockups/` | WS-3 | Comment on the pages or reply in chat |
 | 7 | ✅ **S1, capture what Square sends:** run the printer-capture tool on a laptop and point a test printer station at it, for each printer model including "Fresh KDS" (steps in `tools/README.md`, about 30–45 min outside service) | WS-1 | Done: the Fresh KDS model gets text (D-026) |
@@ -67,6 +67,7 @@
 | 2026-12-29 | WS-1 | Label printer: the mC-Label3 is paired to the Square Terminal over Bluetooth, with Ethernet but no Wi-Fi. Labels on hold until Ming confirms whether Ethernet can reach it |
 | 2026-12-29 | WS-6 | Cloud foundation built and tested (not yet deployed): Postgres log in schema `kds`, upload with acks, relay, read models, health and internal API, Docker image run with Compose against Postgres 17. Sync fix found on the way: a tablet joining after its peers pruned old days, or a peer with a gap, could make two devices resend the same batch forever; peers now send a *floor* ("skip below here") and only continue unbroken runs. Placeholder routing moved into the core so tablets and cloud route alike |
 | 2026-12-29 | WS-6 | **Moon Cloud deployed to staging** (image `sha-4139b30`) next to Moonbase: own database `kds` on the box's Postgres 17, container at 138 MB of its 384 MB cap just after start, CloudFront `/kds/*` to port 8090. Smoke test with two simulated tablets passed through the public URL: login, upload with acks, relay both ways, catch-up after going offline. Port 8090 has its own security group (`moon-kds-staging`), because CloudFront's prefix list fits only once within the 60-rule quota of Moonbase's group. Not yet tried with a real tablet |
+| 2027-01-01 | WS-1 | Label printing plan: USB-C from a tablet beside each of the two mC-Label3 printers, with the Square Terminal's Bluetooth printing turned off (D-029). To be tested first (item 3 in §0.1) |
 
 ---
 
@@ -351,15 +352,17 @@ and Star behaviour in this section are **to be verified** in the spikes listed.
 | ID | Requirement | Pri | Fresh | Status |
 |---|---|---|---|---|
 | FR-LBL-01 | Moon KDS renders drink labels from its own **template** (item, modifiers with the FMT abbreviations, customer name, ticket #, "n of m" for multi-drink orders) | P1 | ~ | Decided (D-014) |
-| FR-LBL-02 | Labels print **from one designated tablet** (with a failover tablet) straight to the Star printer via the StarXpand SDK, over the LAN with no internet needed | P1 | ✘ | Draft |
+| FR-LBL-02 | Each label printer has **one designated tablet**, connected by **USB-C** (D-029), that prints straight to it via the StarXpand SDK, with no internet needed. Other tablets' labels reach it over the LAN sync. If a tablet or printer fails, its labels can go to the other printer | P1 | ✘ | ⚠ Verify (S8) |
 | FR-LBL-03 | **Compact, variable-length labels:** length fits the content plus a cut command on continuous liner-free stock | P1 | ✘ | ⚠ Verify (S8) |
 | FR-LBL-04 | **Print queue with status:** retries on failure, shows "label printing / failed / done" per drink, and offers a one-tap reprint. A failure is never silent | P1 | ✘ | Draft |
-| FR-LBL-05 | **One sender at a time:** only the active label tablet holds the printer connection. Setup checklist reminds staff to remove the Star from Square's printer stations | P1 | ✘ | Draft |
+| FR-LBL-05 | **One sender at a time:** only the printer's own label tablet holds its connection. Setup checklist reminds staff to remove the Star from Square's printer stations and turn off the Square Terminal's Bluetooth printing to it | P1 | ✘ | Draft |
 | FR-LBL-06 | Trigger options: print labels when the order is received (default) or when a station starts it | P2 | ✘ | Draft |
-| FR-LBL-07 | **Printer keep-alive:** label tablets send a periodic **ICMP ping** (not port 9100) to each printer, to keep its Wi-Fi link out of power saving, and log the round-trip time | P1 | ✘ | Draft |
-| FR-LBL-08 | Printer health in the status bar: last ping, last successful print, average print latency; alert if latency goes over 3 s | P1 | ✘ | Draft |
+| FR-LBL-07 | **Printer keep-alive:** for a network-connected printer, label tablets send a periodic **ICMP ping** (not port 9100) and log the round-trip time. Over USB, the tablet watches the connection and reconnects by itself | P1 | ✘ | Draft |
+| FR-LBL-08 | Printer health in the status bar: connected or not (last ping for a network printer), last successful print, average print latency; alert if latency goes over 3 s | P1 | ✘ | Draft |
 
 #### 4.9.3 Wi-Fi printer checks (do these first; no code needed)
+*Applies only to a printer on the network. The mC-Label3s have no Wi-Fi, and the plan is USB-C (D-029).*
+
 ⚠ *To verify:* the likely cause of the 5–10 s lag is the printer's **Wi-Fi link or power saving**. Try, in order:
 1. **Ethernet** if the printer has a port.
 2. A **fixed IP** (DHCP reservation).
@@ -704,7 +707,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 | Power | Always-on chargers; battery-protection mode (charge to 85%) where the device supports it. If the URAO has no charge limit, use a smart plug or timer to cycle charging, since a battery held at 100% all day can swell | Check in S9 |
 | Network | **Existing:** Comcast Business modem with built-in cellular backup, into a UniFi Dream gateway (D-022). KDS tablets on one SSID/VLAN with client device isolation **off** and multicast (mDNS) allowed on that network; ideally a UPS on the modem and gateway | Confirm UniFi SSID settings in M0 |
 | ~~Optional~~ | ~~Raspberry Pi 5 / mini-PC as an always-on peer and ingestor~~: not needed (D-021) | — |
-| Label printer | **Star Micronics mC-Label3** (confirmed). ⚠ To verify in S8: which network ports this unit has (Ethernet, Wi-Fi), StarXpand SDK support for it, and its liner-free / variable-length label settings. Prefer Ethernet if it has a port; fixed IP; Wi-Fi power saving off (§4.9.3) | Which model? Ethernet port? Liner-free stock? |
+| Label printer | **Two Star Micronics mC-Label3** (confirmed): Ethernet, Bluetooth and USB-C, no Wi-Fi. Plan: **USB-C** to a tablet beside each one (D-029), which Star documents as data plus up to 20 W of charging over one cable, with StarXpand support on Android. ⚠ To verify in S8: charging and printing together on our tablets, and the liner-free / variable-length label settings | Liner-free stock? |
 | Buttons | **Parked (D-016)**, not in the MVP. Options and trade-offs are kept in §11.1 | — |
 
 ---
@@ -728,7 +731,7 @@ Order states: `NEW → IN_PROGRESS → READY (per station) → COMPLETED (expo)`
 5. **S5, multi-printer behaviour:** Terminal with 2 ingest printers. Are both printed in parallel? Is there a retry if one is down? Error pop-ups on the Terminal?
 6. **S6, button reliability (parked, D-016; not run for the MVP):** at the real bar location during service hours, compare wired USB, a BT keypad and an ESP32 Wi-Fi prototype. Run 1,000 presses each, including presses after 5/30/120 min idle, a microwave or blender running, and a router reboot. Measure missed and duplicate presses, latency, and reconnect time against FR-INP-16.
 7. **S7, Send & Stay:** confirm whether Send & Stay works on the Terminal and whether it needs Square Plus/Premium. Check that Fresh KDS (and the printer path) receives the fired ticket, items added after Stay, and voids.
-8. **S8, label printer (Star mC-Label3):** Run a continuous ping during a rush, then repeat with Wi-Fi power saving off and with Ethernet if available. Print a compact variable-length label from a tablet via StarXpand and confirm the cut. Confirm whether the Star accepts a second connection while Square is also printing to it.
+8. **S8, label printer (Star mC-Label3) over USB-C (D-029):** With the Square Terminal's Bluetooth printing off, cable a tablet to the printer. Confirm it charges and prints over one cable, and reconnects by itself after unplugging, a tablet restart and a printer restart. Then print a compact variable-length label via StarXpand, confirm the cut, and measure print latency through a rush. If USB fails: Ethernet where it can reach, or a Wi-Fi-to-Ethernet bridge.
 9. **S9, shop tablet check (Samsung Galaxy Tab A11+ first, then URAO 10.1" Android 16 and Samsung Galaxy Tab S6 Lite 10.4"):** on each model, run the app's foreground service with the printer listener (TCP 9100) and sync for a full 12 h day, screen on and plugged in, and confirm Android never kills it. Check mDNS discovery, Wi-Fi stability and reconnect, Keystore (hardware-backed or not), whether Google Play services are present, charge limiting, and rendering speed with 50+ tickets (NFR-PERF-01).
 
 | M | Scope | Exit criteria |
@@ -888,6 +891,7 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 2026-12-28 | D-026 | **S1 confirmed D-019: the "Fresh KDS" printer model receives text.** A device that answers Square's Star LAN search (UDP 22222) like Fresh KDS (manufacturer "Fresh", command set "Fresh", model "KDS"), greets with one Star status frame on TCP 9100 and answers status on 9101, is added by Square as a Fresh KDS unit and receives kitchen tickets as Star line-mode text. As a generic Star printer it receives raster images instead. OCR stays a contingency only. Moon KDS's ingest tablets will present themselves this way | S1 capture (Ming and Claude) |
 | 2026-12-28 | D-027 | **Moon KDS assigns order numbers** (FR-ORD-13). Square tickets carry none. The order key that matches printed copies and the API copy is derived from the ticket (register name, date and time to the second, customer, items), so both ingest tablets compute the same key on their own. The short display number is assigned by whichever ingest tablet sees the order first; if two assign the same number at once, the earlier event by HLC keeps it and the other order takes the next free one, so every tablet ends with the same numbers | Owner input (Ming) and S1 captures |
 | 2026-12-28 | D-028 | **Voids and edits are phase two** (§11.2, FR-ORD-15). Staff handle them verbally today, and Fresh KDS doesn't show them either | Owner input (Ming) |
+| 2027-01-01 | D-029 | **Label printers connect by USB-C** to a tablet beside each one, and the Square Terminal's Bluetooth printing to them is turned off. Subject to the S8 test | Owner direction (Ming): Ethernet can't reach one printer and is doubtful for the other; there is room for a tablet beside each. A cable avoids Bluetooth pairing and reconnect problems. Trade-off: each printer depends on its tablet, and that tablet's USB-C port is taken |
 
 ---
 
@@ -931,3 +935,4 @@ position numbers on each ticket header and a thick, high-contrast cursor (FR-INP
 | 0.35 | 2026-12-28 | D-026: S1 confirms that the Fresh KDS printer model receives tickets as text; how Fresh presents itself to Square is recorded |
 | 0.36 | 2026-12-28 | FR-ORD-13 (Moon KDS order numbers, D-027) and FR-ORD-14 (ticket layout learned from S1 captures) |
 | 0.37 | 2026-12-28 | D-028: voided and edited orders moved to phase two (FR-ORD-15 in §11.2) |
+| 0.38 | 2027-01-01 | D-029: label printers connect by USB-C, pending S8. Updated FR-LBL-02/05/07/08, §4.9.3, §8 and S8 |
