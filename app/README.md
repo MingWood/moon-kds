@@ -144,10 +144,17 @@ adb shell "run-as com.moonwake.kds sh -c 'echo \"tab-1a2b3c 192.168.4.226\" > fi
 Put the *other* tablet's id and IP in each file (one tablet per line), then force-stop and reopen
 the app. Sync logs: `adb logcat -s MoonKdsSync`.
 
+## Label printer test (0.3.2)
+
+**⋯ → Label printer test** prints test labels on a Star mC-Label3 connected to the tablet's USB-C port (D-029), and
+shows the connection, the battery and how long each print took. Steps: `tools/README.md`, S8. Logs:
+`adb logcat -s MoonKdsLabel`.
+
 ## Troubleshooting
 
 | What you see | What to try |
 |---|---|
+| Installing an update says "App not installed" | The new APK was signed by a different build machine. Uninstall Moon KDS, then install it again. This erases the tablet's saved orders and station choice. |
 | Red dot, "Address already in use" | Another app has port 9100 open. Close it, then force-stop and reopen Moon KDS. |
 | Terminal never finds the unit | Make sure both are on the same Wi-Fi and the same subnet (some routers isolate a "guest" band). Restart Moon KDS so it takes the Wi-Fi multicast lock again. |
 | Tickets stop after the tablet sleeps | Do step 3.3 again (battery exemption, Samsung "Never sleeping apps"). |

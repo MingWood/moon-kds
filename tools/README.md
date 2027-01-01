@@ -98,17 +98,21 @@ far apart in time, and what Square does if you stop one of them mid-test.
 The plan is one tablet cabled to each Star mC-Label3 (D-029). Test one printer first, outside service:
 
 1. Turn off the Square Terminal's Bluetooth printing to this printer: remove the printer in Square, and unpair it.
-2. Connect the Galaxy Tab A11+ to the printer's **USB-C** port with a short USB-C cable that supports data and charging.
-   Check that the tablet shows it is charging.
-3. Install Star's printer setup app from Google Play on the tablet, find the printer over **USB**, and print a test label.
-4. Check it recovers. After each of these, wait a few seconds and print again, and note whether you had to tap or re-pair anything:
+2. Install Moon KDS 0.3.2 on the Galaxy Tab A11+ (`app/README.md`). Open **⋯ → Label printer test**.
+3. Use the **USB-C to USB-C cable that came with the printer** (1 m). Any USB-C to USB-C cable that carries data and
+   charging also works; a charge-only cable doesn't. Star's order for Android: tablet on, connect the cable to the
+   printer's **USB-C** port, then turn the printer on.
+4. If Android asks, choose **Moon KDS** and **Always**, so it doesn't ask again. The screen should say
+   "Star printer connected by USB" and that the battery is charging.
+5. Print a short and a long label. Check that the long one is longer, and that both cut cleanly.
+6. Check it recovers. After each of these, wait a few seconds and print again, and note any pop-up:
    - unplug the cable and plug it back in
    - restart the tablet
    - turn the printer off and on
-5. Leave it connected for a few hours with a print now and then, and check the battery hasn't gone down.
+7. Leave it connected for a few hours with a print now and then, and check the battery hasn't gone down.
 
-Tell me which steps worked, and what the screen said for any that didn't. If all is well, the next step is a test
-label printed by Moon KDS itself.
+Send a photo of the two labels and of the test screen, which lists each print with its time. If the printer isn't
+found, try Star's printer setup app from Google Play, to tell a cable problem from a Moon KDS problem.
 
 ## S8 (network printers only): Label printer lag (ping-logger)
 

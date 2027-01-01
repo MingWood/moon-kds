@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.moonwake.kds.app.labels.LabelTestScreen
 import com.moonwake.kds.app.ui.RepositoryProvider
 import com.moonwake.kds.app.ui.StationPicker
 import com.moonwake.kds.app.ui.StationPrefs
@@ -71,11 +72,16 @@ fun KdsScreen(batteryOptimised: () -> Boolean, onFixBattery: () -> Unit) {
     var station by remember { mutableStateOf(StationPrefs.get(context)?.let { StationId(it) }) }
     var picking by remember { mutableStateOf(station == null) }
     var diagnostics by remember { mutableStateOf(false) }
+    var labelTest by remember { mutableStateOf(false) }
     val s = station
     when {
+        labelTest -> {
+            BackHandler { labelTest = false }
+            LabelTestScreen(onBack = { labelTest = false })
+        }
         diagnostics -> {
             BackHandler { diagnostics = false }
-            DiagnosticsScreen(batteryOptimised, onFixBattery, onBack = { diagnostics = false })
+            DiagnosticsScreen(batteryOptimised, onFixBattery, onBack = { diagnostics = false }, onLabelTest = { labelTest = true })
         }
         s != null -> StationScreen(
             repo, s, onPickStation = { picking = true }, onDiagnostics = { diagnostics = true },
@@ -94,12 +100,12 @@ fun KdsScreen(batteryOptimised: () -> Boolean, onFixBattery: () -> Unit) {
 
 /** The printer test screen from 0.1: every received print job, parsed, with its raw lines. */
 @Composable
-fun DiagnosticsScreen(batteryOptimised: () -> Boolean, onFixBattery: () -> Unit, onBack: () -> Unit) {
+fun DiagnosticsScreen(batteryOptimised: () -> Boolean, onFixBattery: () -> Unit, onBack: () -> Unit, onLabelTest: () -> Unit) {
     val tickets by TicketStore.tickets.collectAsStateWithLifecycle()
     val status by TicketStore.status.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf<TicketUi?>(null) }
     Column(Modifier.fillMaxSize().background(Bg)) {
-        StatusBar(status, tickets.size, batteryOptimised(), onFixBattery, onBack)
+        StatusBar(status, tickets.size, batteryOptimised(), onFixBattery, onBack, onLabelTest)
         if (tickets.isEmpty()) {
             Empty(status)
         } else {
@@ -117,7 +123,7 @@ fun DiagnosticsScreen(batteryOptimised: () -> Boolean, onFixBattery: () -> Unit,
 }
 
 @Composable
-private fun StatusBar(s: PrinterStatus, count: Int, batteryOptimised: Boolean, onFixBattery: () -> Unit, onBack: () -> Unit) {
+private fun StatusBar(s: PrinterStatus, count: Int, batteryOptimised: Boolean, onFixBattery: () -> Unit, onBack: () -> Unit, onLabelTest: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(Bar).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -128,6 +134,10 @@ private fun StatusBar(s: PrinterStatus, count: Int, batteryOptimised: Boolean, o
             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onBack() }.padding(horizontal = 10.dp, vertical = 10.dp),
         )
         Text("Printer diagnostics", color = TextMain, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "Label printer test", color = Mint, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(CardHead).clickable { onLabelTest() }.padding(horizontal = 12.dp, vertical = 8.dp),
+        )
         Spacer(Modifier.weight(1f))
         Dot(if (s.listening) Green else Red, if (s.listening) "Fresh KDS emulation on" else "Not listening")
         Text("IP ${s.ip ?: "—"}", color = TextMain, fontSize = 17.sp)

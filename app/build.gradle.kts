@@ -15,8 +15,8 @@ android {
         buildConfigField("String", "KDS_CLOUD_URL", "\"${providers.gradleProperty("kdsCloudUrl").getOrElse("")}\"")
         minSdk = 26          // Android 8.0: covers the URAO (Android 16), Galaxy Tab S6 Lite and Tab A11+
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.3.1"
+        versionCode = 7
+        versionName = "0.3.2"
     }
 
     buildTypes {
@@ -59,6 +59,9 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // Star label printer over USB-C (D-029)
+    implementation("com.starmicronics:stario10:1.12.1") // newest that builds with compileSdk 35
 
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")

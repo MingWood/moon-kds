@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mC-Label3 can also appear as an Android accessory (AOA) on its USB-C port. -->
+<resources>
+    <usb-accessory model="mC-Label3" manufacturer="Star Micronics" />
+</resources>
